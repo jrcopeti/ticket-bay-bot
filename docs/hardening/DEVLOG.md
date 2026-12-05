@@ -24,8 +24,15 @@ Entries before 2026-11-19 are in jrcopeti/telma at tag `pre-split`
 | `fix/land-22-23` | PR triage | merged (#24) |
 | `docs/deploy-23` | deploy | merged (#25) |
 | `chore/pr-review-serving` | review pages | merged (#26) |
+| `chore/trim-live-files` | PR triage | merged (#27) |
+| `feat/demo-bug-pack` | showcase step 6 | merged (#28) |
+| `docs/demo-bugs-planted` | showcase step 6 | merged (#29) |
+| `docs/readme-and-fork-section` | showcase steps 7 and 8 | merged (#30) |
 | `docs/stale-lines-audit` | audit | merged (#31) |
-| `docs/review-31` | audit | PR open |
+| `docs/telma-vps-path` | Telma's path | merged (#32) |
+| `docs/review-31` | audit | merged (#33) |
+| `docs/bot-avatar` | README | merged (#34) |
+| `docs/link-telma-vps-readme` | host.md link | merged (#35) |
 
 ## 2026-11-19: imported from jrcopeti/telma
 
@@ -342,3 +349,12 @@ Found by `/code-review` on showcase step 5, which copied both from the VPS.
   moves her `vps/telma/` to `vps/`. The two links here to her kill switch (`vps/host.md` and
   `vps/ticket-bay-bot/kill-switch.md`) now point at `vps/kill-switch.md`. They work once that
   repo's #68 merges, so this merges right after it, never before.
+
+## 2026-11-25 to 2026-11-27: #33 to #35 merged, table caught up
+
+- #33 (review fixes for #31) merged 2026-11-25; the table still said "PR open".
+- #34 added the bot avatar to the README, merged 2026-11-25.
+- #35 points `host.md` at Telma's `vps/README.md`, where her `vps/host.md` was merged
+  (jrcopeti/telma#86). Merged 2026-11-27.
+- The table gained rows for #27 to #30 and #32, from the PR list. This entry doesn't cover their
+  content; their PRs hold it.
