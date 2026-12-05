@@ -5,34 +5,40 @@ Entries before 2026-11-19 are in jrcopeti/telma at tag `pre-split`
 
 ## Branches
 
+Steps are the hardening plan's; a row marked "showcase" is a step of the [showcase plan](../showcase/PLAN.md).
+
 | Branch | Step | State |
 |---|---|---|
 | `main` | import | first commit |
-| `docs/unversioned-scripts` | after import | merged (#1) |
-| `chore/own-host-scripts` | after import | merged (#2) |
-| `chore/add-vps-only-scripts` | after import | merged (#5) |
-| `chore/sandbox-dockerfile` | after import | merged (#6) |
-| `chore/rename-telma` | after import | merged (#7) |
-| `docs/lessons-8-5-8-6-open` | after import | merged (#8) |
-| `chore/memory-diff-hourly` | memory-diff | merged (#14) |
-| `hardening/revoke-token-after-run` | revoke token | merged (#16) |
-| `docs/deploy-14-16` | deploy | merged (#17) |
-| `fix/revoke-long-tokens` | revoke token | merged (#18) |
-| `docs/required-checks` | ruleset | merged (#19) |
-| `docs/deploy-18` | deploy | merged (#20) |
-| `fix/publish-pr-review` | PR triage | merged into `docs/live-files` (#23), landed by #24 |
-| `fix/land-22-23` | PR triage | merged (#24) |
-| `docs/deploy-23` | deploy | merged (#25) |
-| `chore/pr-review-serving` | review pages | merged (#26) |
+| `docs/unversioned-scripts` | 7 | merged (#1) |
+| `chore/own-host-scripts` | 7 | merged (#2) |
+| `docs/drop-course-kit-rule` | 7 | merged (#3) |
+| `chore/add-guard-network` | 7 | closed (#4) |
+| `chore/add-vps-only-scripts` | 7 | merged (#5) |
+| `chore/sandbox-dockerfile` | 7 | merged (#6) |
+| `chore/rename-telma` | 7 | merged (#7) |
+| `docs/lessons-8-5-8-6-open` | 18 | merged (#8) |
+| `chore/memory-diff-hourly` | 8 | merged (#14) |
+| `hardening/revoke-token-after-run` | 9 | merged (#16) |
+| `docs/deploy-14-16` | 8, 9 | merged (#17) |
+| `fix/revoke-long-tokens` | 9 | merged (#18) |
+| `docs/required-checks` | 10 | merged (#19) |
+| `docs/deploy-18` | 9 | merged (#20) |
+| `fix/publish-pr-review` | 11 | merged into `docs/live-files` (#23), landed by #24 |
+| `fix/land-22-23` | 11 | merged (#24) |
+| `docs/deploy-23` | 11 | merged (#25) |
+| `chore/pr-review-serving` | 11 | merged (#26) |
 | `chore/trim-live-files` | live files | merged (#27) |
 | `feat/demo-bug-pack` | showcase step 6 | merged (#28) |
 | `docs/demo-bugs-planted` | showcase step 6 | merged (#29) |
 | `docs/readme-and-fork-section` | showcase steps 7 and 8 | merged (#30) |
-| `docs/stale-lines-audit` | audit | merged (#31) |
-| `docs/telma-vps-path` | Telma's path | merged (#32) |
-| `docs/review-31` | audit | merged (#33) |
+| `docs/stale-lines-audit` | 13 | merged (#31) |
+| `docs/telma-vps-path` | 13 | merged (#32) |
+| `docs/review-31` | 13 | merged (#33) |
 | `docs/bot-avatar` | README | merged (#34) |
-| `docs/link-telma-vps-readme` | host.md link | merged (#35) |
+| `docs/link-telma-vps-readme` | 13 | merged (#35) |
+| `docs/devlog-catch-up` | plan | merged (#36) |
+| `docs/plans-new-format` | plan | PR open (the 2026-12-05 restructure) |
 
 ## 2026-11-19: imported from jrcopeti/telma
 
@@ -360,3 +366,28 @@ Found by `/code-review` on showcase step 5, which copied both from the VPS.
   content; their PRs hold it.
 - The table is still not a full list: it doesn't yet show the earlier merged PRs (#3 to #22 except
   the ones it already lists). Fill it from `gh pr list --state merged` when someone next edits it.
+
+## 2026-12-05: the plan rewritten in Telma's format, and the audit behind it
+
+- The owner asked for both plans and devlogs in the shape of Telma's hardening plan and the brain's
+  plan-and-devlog guideline. The hardening PLAN had only Decisions and Open, no steps; its work since
+  the import is now steps 7 to 13 (done) and 14 to 19 (todo), each with a done-when. The old Open
+  items became steps 14 to 19 or stayed in Open; the decisions are one line each, with their ADR.
+  Nothing was deleted from this devlog: the entries below the branch table are as written.
+- Audit, read-only (`gh`, the repo, the fork; no VPS command):
+  - The table above skipped some early PRs (#3, #4); it now lists the hardening and host PRs with the
+    plan's step number (#3 and #4 added). The showcase PRs are in the showcase devlog, so a number
+    missing here isn't missing from the repo.
+  - The 2026-11-24 devlog entry's "still to see" about the test gate is answered by the same
+    entry: both verdicts arrived within the 300 s timeout. The old Open had dropped it; it stays out.
+  - The revoke hook is proved for PR triage (2026-11-24, 13:36), not yet for a bug-loop run that
+    claims an email: step 14.
+  - Telma's deploy tooling (`check-drift.py`, `deploy.py`, the `deployed` tag) is built since
+    2026-11-25. The old Open called the drift check "needs its own plan"; it is step 17.
+  - The threat model says "a PR with one approval". The fork's ruleset requires none
+    (`required_approving_review_count` 0, bypass for the owner only). Not changed here: Open.
+  - The brain's `projects/ticket-bay-bot.md` still reads as of 2026-11-23 (steps 6 to 8 "to do",
+    the test gate "still to see"). It changes through capture, not here.
+- The earlier entry of 2026-11-25 to 2026-11-27 asked someone to fill the branch table; this entry
+  does it.
+
