@@ -24,7 +24,7 @@ Entries before 2026-11-19 are in jrcopeti/telma at tag `pre-split`
 | `fix/land-22-23` | PR triage | merged (#24) |
 | `docs/deploy-23` | deploy | merged (#25) |
 | `chore/pr-review-serving` | review pages | merged (#26) |
-| `chore/trim-live-files` | PR triage | merged (#27) |
+| `chore/trim-live-files` | live files | merged (#27) |
 | `feat/demo-bug-pack` | showcase step 6 | merged (#28) |
 | `docs/demo-bugs-planted` | showcase step 6 | merged (#29) |
 | `docs/readme-and-fork-section` | showcase steps 7 and 8 | merged (#30) |
@@ -350,7 +350,7 @@ Found by `/code-review` on showcase step 5, which copied both from the VPS.
   `vps/ticket-bay-bot/kill-switch.md`) now point at `vps/kill-switch.md`. They work once that
   repo's #68 merges, so this merges right after it, never before.
 
-## 2026-11-25 to 2026-11-27: #33 to #35 merged, table caught up
+## 2026-11-25 to 2026-11-27: #33 to #35 merged
 
 - #33 (review fixes for #31) merged 2026-11-25; the table still said "PR open".
 - #34 added the bot avatar to the README, merged 2026-11-25.
@@ -358,3 +358,5 @@ Found by `/code-review` on showcase step 5, which copied both from the VPS.
   (jrcopeti/telma#86). Merged 2026-11-27.
 - The table gained rows for #27 to #30 and #32, from the PR list. This entry doesn't cover their
   content; their PRs hold it.
+- The table is still not a full list: it doesn't yet show the earlier merged PRs (#3 to #22 except
+  the ones it already lists). Fill it from `gh pr list --state merged` when someone next edits it.
