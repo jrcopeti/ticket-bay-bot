@@ -2,6 +2,8 @@
 
 ## Branches
 
+Steps are the showcase plan's. Fork PRs (the plants #18 to #25, the README section #27, the bot's #26) are the fork's, not branches here.
+
 | Branch | Step | State |
 |---|---|---|
 | `docs/showcase-plan` | plan | PR #9 merged |
@@ -17,7 +19,12 @@
 | `docs/demo-bugs-planted` | 6 | PR #29 merged |
 | `docs/readme-and-fork-section` | 7, 8 | PR #30 merged |
 | `docs/stale-lines-audit` | audit | PR #31 merged |
-| `docs/review-31` | audit | PR open |
+| `docs/review-31` | audit | PR #33 merged |
+| `docs/telma-vps-path` | audit | PR #32 merged |
+| `docs/bot-avatar` | 8 | PR #34 merged |
+| `docs/link-telma-vps-readme` | 5 | PR #35 merged |
+| `docs/devlog-catch-up` | plan | merged (#36) |
+| `docs/plans-new-format` | plan | PR open (the 2026-12-05 restructure) |
 
 ## 2026-11-21: plan
 
@@ -353,3 +360,23 @@
   only, `pull/TBD` links still to fill).
 - The owner had deleted the other demo emails from the inbox, so the 09:00 run claimed nothing.
   02 to 08 are sent again later.
+
+## 2026-12-05: the plan rewritten in Telma's format, and the audit behind it
+
+- The owner asked for both plans and devlogs in the shape of Telma's hardening plan and the brain's
+  plan-and-devlog guideline. The showcase PLAN's step cells carried history (step 6's alone ran over
+  200 words); each is now one line with a done-when, step 6 is split into 6a to 6d and step 7 into
+  7a and 7b, and the plan has State, Decisions, Needs the owner, Docs to update and Open sections.
+  The struck-through "Decided" items became Decisions. This devlog's entries are as written.
+- Audit, read-only (`gh`, the repo, the fork; no VPS command), found what the old plan said wrongly:
+  - Step 7 read "draft". Fork PR #27 merged on 2026-11-25, with its eight links still `pull/TBD`,
+    so the public README on the fork has dead links today (7b).
+  - Step 6 read "bot fix PR fork #26 (01)", as if open. The owner closed #26 on 2026-11-28, unmerged;
+    the fork has no open PR and the bot has no merged one. 6c and 6d are open in full.
+  - Step 8's draft is as the 2026-11-24 entry left it: five screenshots, the numbers, eight links
+    and the licence are placeholders, and the repo has no `LICENSE` or topics.
+  - The 2026-11-24 note about the threat model's "one approval" was never settled: the ruleset
+    requires none. It is in Open here and in the hardening plan.
+  - The branch table showed #33 as open and lacked #32, #34 and #35; fixed above.
+- Not known from the repo or the fork: why the owner closed #26. Open.
+
