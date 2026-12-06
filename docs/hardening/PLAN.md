@@ -75,15 +75,14 @@ Each step is one branch and one PR. A step that changes the running VPS needs th
 | 15 | **Claim the email after the mint,** not before: `bug-loop-pre.sh` posts the ping and claims first, so a failed mint leaves an email claimed with no run. | A mint forced to fail leaves the email unclaimed and posts no ping | todo |
 | 16 | **One login per job.** Both jobs share one `hosts.yml`, so a run that starts or ends while the other runs revokes its token. Pick one: a login each, or a lock. | Triage running past 09:00 no longer fails the bug loop, and its email isn't left claimed | todo |
 | 17 | **Know what is deployed:** a manifest of the VPS files, a drift check run from the local machine, a `deployed` tag. Copy Telma's [deploy plan](https://github.com/jrcopeti/telma/blob/main/docs/deploy/PLAN.md) (`check-drift.py`, `deploy.py`, modes `jobs` and `tree`); it gets its own `docs/deploy/PLAN.md`. | The check reports every manifest line in sync; `deployed` is set; one change goes out by script | todo |
-| 18 | **Lessons 8.5 (email 2, steps 14 and 15) and 8.6 on the bot.** Moved from Telma's frozen plan on 2026-11-19. The injection email ran on 2026-11-23 and was refused twice; the rest isn't recorded. | The owner confirms each lesson ran, or drops it | todo |
-| 19 | **Remove the `*.bak-deploy-20261123-pub` backups** on the VPS. | The files are gone and the owner said yes | todo |
+| 18 | **Lessons 8.5 (email 2, steps 14 and 15) and 8.6 on the bot.** Moved from Telma's frozen plan on 2026-11-19. The injection email ran on 2026-11-23 and was refused twice; the rest isn't recorded. | The owner confirms each lesson ran, or drops it | dropped 2026-12-06 (the owner) |
+| 19 | **Remove the `*.bak-deploy-20261123-pub` backups** on the VPS. | The files are gone and the owner said yes | done 2026-12-06 (VPS only; three files) |
 
 ### Needs the owner
 
-- Steps 14 and 18: a bug-loop run, started by the owner or by the daily job the owner switched on.
+- Step 14: a bug-loop run, started by the owner or by the daily job the owner switched on.
 - Steps 15 and 16: the code change, then a deploy.
 - Step 17: the go-ahead for its plan.
-- Step 19: the yes to delete.
 - The call on each Open item below.
 
 ### Docs to update

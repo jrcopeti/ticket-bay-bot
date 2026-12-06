@@ -406,3 +406,10 @@ gate fails a branch that edits them): `factory/checks.sh`, `factory/config.json`
 public prose. Any other path can merge
 itself once approved. `AGENTS.md` now says so. Upgrades go through `bin/software-factory update`
 from a software-factory checkout.
+
+## 2026-12-06: step 18 dropped, step 19 done
+
+The owner dropped step 18 (lessons 8.5 email 2 and 8.6): not worth running now. Step 19 is done on the
+VPS with the owner's yes: the three `*.bak-deploy-20261123-pub` files (`jobs.json`,
+`bug-loop-prompt.txt`, `publish-pr-review`) were listed first, then removed; a search of the host finds
+none. The State line still reads "steps 14 to 19 are todo"; it changes with the step 20 PR.
