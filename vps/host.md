@@ -74,7 +74,7 @@ Scripts are in `~/.hermes/scripts/`. Every job posts to the ticket-bay Discord c
 |---|---|---|---|---|
 | `pull-repos` | 07:55 | `pull-repos.sh` | no | — |
 | `pr-triage-morning` | 08:00 | `pr-triage-pre.sh` | yes | `pr-triage`, [pr-triage-prompt.txt](ticket-bay-bot/tools/pr-triage-prompt.txt) |
-| `bug-loop` | 09:00 | `bug-loop-pre.sh` | yes | `bug-triage`, [bug-loop-prompt.txt](ticket-bay-bot/tools/bug-loop-prompt.txt) |
+| `bug-loop` | every 30 min (once deployed; 09:00 until then) | `bug-loop-pre.sh` | yes | `bug-triage`, [bug-loop-prompt.txt](ticket-bay-bot/tools/bug-loop-prompt.txt) |
 | `squid-denials` | every 10 min | `squid-denials.sh` | no | — |
 | `memory-diff` | hourly | `memory-diff.sh` | no | — |
 
@@ -88,6 +88,11 @@ the hook entry. A cron run skips a hook missing from `~/.hermes/shell-hooks-allo
 so the entry needs its approval there too; `hermes hooks doctor` shows whether it has one. Hermes
 writes that file when a hook is approved, with timestamps, so this repo holds no copy: all three
 hooks (`guard-network.sh`, `verify-tests.sh`, `revoke-gh-token.sh`) need an approval.
+
+**The wake cap.** `bug-loop-pre.sh` counts agent wakes in `~/.config/github-app/bug-loop-wakes`
+(`<date> <count>`, host-only). At `BUG_LOOP_MAX_WAKES` (default 10) a day, a poll prints
+`{"wakeAgent": false}` before the mint and the claim, so the email waits for the next day. An empty
+poll never wakes the agent, so it costs no model call.
 
 **The job lock.** Both cron jobs share one gh login (`hosts.yml`), so one lock lets only one hold it.
 It is the directory `~/.config/github-app/job-lock/` (host-only, not mounted into the sandbox) with

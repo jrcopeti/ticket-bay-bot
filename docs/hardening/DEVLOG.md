@@ -484,3 +484,12 @@ no hook or session code. `on_session_end` fires from `agent/turn_finalizer.py`, 
 agent turn, which a no-agent job never reaches. So only the two agent jobs, `bug-loop` and
 `pr-triage-morning`, release the lock. The call from `turn_finalizer.py` to the hook runner was
 not traced.
+
+## 2026-12-07: step 20, the wake cap
+
+`bug-loop-pre.sh` now counts wakes per day in `~/.config/github-app/bug-loop-wakes` and skips past
+`BUG_LOOP_MAX_WAKES` (default 10) before the mint and the claim; tests are in
+`test-revoke-gh-token.sh`. Overlap: the job lock already makes a poll skip while a woken run holds
+it, so two runs can't share the login whatever Hermes does. Not yet done: reading Hermes on the VPS
+to see whether it skips a job still running, deploying the script, and changing the schedule to
+every 30 minutes, each waiting for the owner's yes.

@@ -132,6 +132,18 @@ check "bug loop: a lost claim race revokes the token and pings nothing" eval 'gr
 bugsetup; FAKE_LIST_FAIL=1 bug
 check "bug loop: a failing list is an error, not an empty inbox" eval '[ $rc != 0 ] && ! grep -q wakeAgent <<<"$out" && ! grep -q "^mint$" "$T/calls"'
 
+# The daily wake cap.
+lockd=$T/home/.config/github-app/job-lock
+wakes=$T/home/.config/github-app/bug-loop-wakes
+bugsetup; bug; bug
+check "cap: a woken run counts one wake for today" eval '[ "$(cat "$wakes")" = "$(date +%F) 1" ]'
+bugsetup; printf '%s 10\n' "$(date +%F)" > "$wakes"; bug
+check "cap: a run past the cap wakes no agent and mints and claims nothing" eval 'grep -q wakeAgent <<<"$out" && [ $rc = 0 ] && ! grep -q "mint\|claim-next" "$T/calls" && [ ! -e "$T/ping" ] && [ ! -e "$lockd" ]'
+bugsetup; printf '%s 10\n' "$(date -d yesterday +%F 2>/dev/null || date -v-1d +%F)" > "$wakes"; bug
+check "cap: yesterday's count does not carry over" eval 'grep -q "EMAIL FILE" <<<"$out" && [ "$(cat "$wakes")" = "$(date +%F) 1" ]'
+bugsetup; BUG_LOOP_MAX_WAKES=1 bug; BUG_LOOP_MAX_WAKES=1 bug
+check "cap: BUG_LOOP_MAX_WAKES sets the cap" eval 'grep -q wakeAgent <<<"$out" && [ "$(cat "$wakes")" = "$(date +%F) 1" ]'
+
 # The job lock.
 lockd=$T/home/.config/github-app/job-lock
 held() { mkdir -p "$lockd"; printf '%s %s\n' "$1" "$2" > "$lockd/info"; }
