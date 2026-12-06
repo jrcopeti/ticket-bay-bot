@@ -172,5 +172,43 @@ check "lock: a chat session end leaves it" eval '[ -e "$lockd/info" ]'
 setup; mkdir -p "$lockd"; HOME=$H bash "$D/job-lock.sh" take x; r1=$?; touch -t 202001010000 "$lockd"; HOME=$H bash "$D/job-lock.sh" take x; rc=$?
 check "lock: a directory without info is fresh, then stale by its mtime" eval '[ $r1 = 1 ] && [ $rc = 0 ] && grep -q "^x " "$lockd/info"'
 
+# Daily wake cap
+ws=$T/home/.config/github-app/bug-loop-wakes
+wc=$T/home/.config/github-app/bug-loop-wake-cap
+today=$(date +%F)
+seed() { mkdir -p "$H/.config/github-app"; printf '%s\n' "$1" > "$ws"; }
+bugsetup; bug
+check "cap: a wake from no file writes today and 1" eval 'grep -q "EMAIL FILE" <<<"$out" && [ "$(cat "$ws")" = "$today 1" ]'
+bugsetup; seed "$today 4"; bug
+check "cap: a wake raises a seeded count by 1" eval 'grep -q "EMAIL FILE" <<<"$out" && [ "$(cat "$ws")" = "$today 5" ]'
+bugsetup; seed "$today 10"; bug
+check "cap: at the cap, no wake, no mint, no claim, no ping, no lock, count kept" eval 'grep -qxF "{\"wakeAgent\": false}" <<<"$out" && grep -qi "cap" <<<"$out" && [ $rc = 0 ] && ! grep -q "mint\|claim-next" "$T/calls" && [ ! -e "$T/ping" ] && [ ! -e "$lockd" ] && [ "$(cat "$ws")" = "$today 10" ]'
+bugsetup; seed "$today 10"; out=$(HOME=$H PATH=$T/bin:$PATH T=$T bash "$D/bug-loop-pre.sh" 2>/dev/null); rc=$?
+check "cap: stdout at the cap is exactly the no-wake line" eval '[ "$out" = "{\"wakeAgent\": false}" ]'
+bugsetup; seed "2000-01-01 10"; bug
+check "cap: a count from another day resets and wakes" eval 'grep -q "EMAIL FILE" <<<"$out" && [ "$(cat "$ws")" = "$today 1" ]'
+bugsetup; FAKE_EMPTY=1 seed "$today 3"; FAKE_EMPTY=1 bug
+check "cap: an empty inbox leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
+bugsetup; FAKE_EMPTY=1 bug
+check "cap: an empty inbox writes no count file" eval '[ ! -e "$ws" ]'
+bugsetup; seed "$today 3"; FAKE_MINT_FAIL=1 bug
+check "cap: a failed mint leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
+bugsetup; seed "$today 3"; FAKE_LOST=1 bug
+check "cap: a lost claim leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
+bugsetup; seed "$today 3"; FAKE_LIST_FAIL=1 bug
+check "cap: a failed list leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
+bugsetup; seed "$today garbage"; bug
+check "cap: a non-numeric count means 0" eval 'grep -q "EMAIL FILE" <<<"$out" && [ "$(cat "$ws")" = "$today 1" ]'
+for c in "abc" "" "0" "-1" "1.5"; do
+  bugsetup; mkdir -p "$H/.config/github-app"; printf '%s\n' "$c" > "$wc"; bug
+  check "cap: a cap file of '$c' wakes nothing" eval '! grep -q "EMAIL FILE" <<<"$out" && grep -q wakeAgent <<<"$out" && ! grep -q "mint" "$T/calls"'
+done
+bugsetup; seed "$today 9"; bug
+check "cap: no cap file uses the default of 10" eval 'grep -q "EMAIL FILE" <<<"$out"'
+bugsetup; mkdir -p "$H/.config/github-app"; echo 2 > "$wc"; seed "$today 1"; bug
+check "cap: a cap file of 2 lets the second wake through" eval 'grep -q "EMAIL FILE" <<<"$out" && [ "$(cat "$ws")" = "$today 2" ]'
+bugsetup; echo 2 > "$wc"; seed "$today 2"; bug
+check "cap: a cap file of 2 stops the third" eval '! grep -q "EMAIL FILE" <<<"$out" && ! grep -q mint "$T/calls"'
+
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]
