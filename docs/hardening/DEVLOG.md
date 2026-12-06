@@ -407,9 +407,21 @@ public prose. Any other path can merge
 itself once approved. `AGENTS.md` now says so. Upgrades go through `bin/software-factory update`
 from a software-factory checkout.
 
+## 2026-12-06: step 20, poll the bug loop
+
+Added step 20. Checked read-only on the VPS: `bug-loop` is `0 9 * * *` (once a day, Berlin), has run
+20 times, and `bug-loop-pre.sh` is its pre-hook (`no_agent` false). It calls `claim-next` once, so an
+inbox of 10 bug emails takes 10 days. Nothing else wakes it, and today's backlog is 0.
+
+Decision (the owner, 2026-12-06): poll every 30 minutes instead of draining the inbox in one run. An
+empty poll skips the agent, so it costs no model call, and each email keeps its own session and
+token. Before it ships: step 16 (both jobs share one `hosts.yml`, so an overlapping run can revoke the
+other's token), a check of whether Hermes skips a job still running, and a cap on agent wakes per day
+so a flood of mail can't run up cost.
+
 ## 2026-12-06: step 18 dropped, step 19 done
 
 The owner dropped step 18 (lessons 8.5 email 2 and 8.6): not worth running now. Step 19 is done on the
 VPS with the owner's yes: the three `*.bak-deploy-20261123-pub` files (`jobs.json`,
 `bug-loop-prompt.txt`, `publish-pr-review`) were listed first, then removed; a search of the host finds
-none. The State line still reads "steps 14 to 19 are todo"; it changes with the step 20 PR.
+none. The State line now reads: steps 14 to 17 and 20 todo, 18 dropped, 19 done.
