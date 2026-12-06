@@ -391,3 +391,12 @@ Found by `/code-review` on showcase step 5, which copied both from the VPS.
 - The earlier entry of 2026-11-25 to 2026-11-27 asked someone to fill the branch table; this entry
   does it.
 
+
+## 2026-12-06: the software factory is installed
+
+Installed software-factory v0.1.1 with its installer (step 12 of its extraction epic), replacing the
+hand-copied factory on `feat/software-factory`, which was never merged and is deleted. The profile
+(`factory/project.md`, `factory/config.json`, `factory/checks.sh`) is adapted to this repo: the
+project lines come from the old branch's agents, `checks.sh` runs the same tests as CI, and the
+owner set `concurrency` 3 and `auto_merge.enabled` on. `AGENTS.md` now says so. Upgrades go through
+`bin/software-factory update` from a software-factory checkout.
