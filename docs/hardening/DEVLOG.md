@@ -441,3 +441,18 @@ CET ran the job on the next tick.
 Not seen: GitHub's 401 for the token (it isn't kept after the run), the Discord channel, and a run
 that opens a PR (the stop gate and the revoke hook both fire at session end, so the risk is judged
 low). The threat model and `before-after.md` revoke rows need no change: the revoke was clean.
+
+## 2026-12-06: step 16 is a lock, not a login each
+
+Decision (the owner, 2026-12-06): step 16 uses a lock. A login each needs a different gh config folder
+per job, but the sandbox mounts one fixed `~/.config/gh` for every job (`config.overrides.yaml`), and
+Hermes sets no per-job mount; the prompt would have to export `GH_CONFIG_DIR`, which is not a control.
+It would also leave two runs of the same job sharing one login, which step 20's 30-minute polling
+makes likely.
+
+The lock is a file holding the job name and a timestamp, stale after 1 hour (the token's life). It
+can't be a plain `flock`: the pre-script exits before the agent runs. Each pre-script takes it before
+it claims or mints, and a held lock returns `wakeAgent: false` with nothing claimed, so the email
+stays in the inbox. The `on_session_end` hook releases it, and so does the pre-script's exit trap
+when the agent doesn't wake. This also fixes step 15's order: lock, mint, claim, ping. Until step 20
+ships the bug loop runs once a day, so triage holding the lock at 09:00 skips that day's run.
