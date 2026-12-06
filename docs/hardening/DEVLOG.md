@@ -406,3 +406,15 @@ gate fails a branch that edits them): `factory/checks.sh`, `factory/config.json`
 public prose. Any other path can merge
 itself once approved. `AGENTS.md` now says so. Upgrades go through `bin/software-factory update`
 from a software-factory checkout.
+
+## 2026-12-06: step 20, poll the bug loop
+
+Added step 20. Checked read-only on the VPS: `bug-loop` is `0 9 * * *` (once a day, Berlin), has run
+20 times, and `bug-loop-pre.sh` is its pre-hook (`no_agent` false). It calls `claim-next` once, so an
+inbox of 10 bug emails takes 10 days. Nothing else wakes it, and today's backlog is 0.
+
+Decision (the owner, 2026-12-06): poll every 30 minutes instead of draining the inbox in one run. An
+empty poll skips the agent, so it costs no model call, and each email keeps its own session and
+token. Before it ships: step 16 (both jobs share one `hosts.yml`, so an overlapping run can revoke the
+other's token), a check of whether Hermes skips a job still running, and a cap on agent wakes per day
+so a flood of mail can't run up cost.
