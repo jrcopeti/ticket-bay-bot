@@ -73,22 +73,11 @@
     "GLOSSARY.md",
     "README.md",
     "docs/threat-model.md",
-    "vps/ticket-bay-bot/egress/*",
-    "vps/ticket-bay-bot/guard-network.sh",
-    "vps/ticket-bay-bot/mint-gh-token.sh",
-    "vps/ticket-bay-bot/revoke-gh-token.sh",
     "docs/showcase/*",
     "AGENTS.md",
     "factory/conventions.md",
     "factory/dashboard.html",
-    "vps/skills-sync/*",
-    "vps/ticket-bay-bot/hermes/*",
-    "vps/ticket-bay-bot/systemd/*",
-    "vps/ticket-bay-bot/tools/*-prompt.txt",
-    "vps/ticket-bay-bot/bug-loop-pre.sh",
-    "vps/ticket-bay-bot/pr-triage-pre.sh",
-    "vps/ticket-bay-bot/support-inbox",
-    "vps/ticket-bay-bot/set-secret"
+    "vps/*"
   ],
   "auto_merge": {
     "enabled": true

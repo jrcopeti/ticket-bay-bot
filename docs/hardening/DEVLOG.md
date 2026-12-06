@@ -402,8 +402,7 @@ owner set `concurrency` 3 and `auto_merge.enabled` on.
 Because auto-merge is on, the path lists decide what the factory can merge by itself. Protected (the
 gate fails a branch that edits them): `factory/checks.sh`, `factory/config.json`, `.github/`,
 `.githooks/`, `.gitleaks.toml`, `.claude/settings*.json` and `factory/installed.json`. Escalated
-(the owner always decides): the egress, token and network-guard scripts, everything that steers the
-bot (`hermes/`, `systemd/`, the prompts, the pre-run scripts, `skills-sync/`, `support-inbox`,
-`set-secret`), the factory's own files, `AGENTS.md` and the public prose. Any other path can merge
+(the owner always decides): everything under `vps/`, the factory's own files, `AGENTS.md` and the
+public prose. Any other path can merge
 itself once approved. `AGENTS.md` now says so. Upgrades go through `bin/software-factory update`
 from a software-factory checkout.
