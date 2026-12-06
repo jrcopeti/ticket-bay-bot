@@ -20,3 +20,8 @@ ticket-bay fork. It shares the host with Telma (jrcopeti/telma) and nothing else
   private repo names.
 - **Public prose** (README, threat model, ADRs, postmortem): agents draft it, the owner approves each
   doc in its PR.
+- **The software factory** (v0.1.1) builds the issues labeled `factory`, one PR each. Its profile is
+  `factory/project.md`, `factory/config.json` and `factory/checks.sh`; the rest is core, changed only
+  by `bin/software-factory update` from a software-factory checkout. `concurrency` is 3 and
+  `auto_merge` is on, so the factory merges an approved PR whose changes touch no protected or
+  escalate path.
