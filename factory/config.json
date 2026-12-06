@@ -73,7 +73,6 @@
     "GLOSSARY.md",
     "README.md",
     "docs/threat-model.md",
-    "docs/showcase/*",
     "AGENTS.md",
     "factory/conventions.md",
     "factory/dashboard.html",
