@@ -456,3 +456,11 @@ it claims or mints, and a held lock returns `wakeAgent: false` with nothing clai
 stays in the inbox. The `on_session_end` hook releases it, and so does the pre-script's exit trap
 when the agent doesn't wake. This also fixes step 15's order: lock, mint, claim, ping. Until step 20
 ships the bug loop runs once a day, so triage holding the lock at 09:00 skips that day's run.
+
+## 2026-12-06: step 15, the email is claimed after the mint
+
+`bug-loop-pre.sh` now runs `support-inbox list` (read-only), mints, then claims, writes the mail file
+and pings. A failed mint leaves the email unclaimed and unannounced; an empty inbox stops before the
+mint; a lost claim race revokes the token and sends no ping. Four cases in
+`test-revoke-gh-token.sh` cover these. ADR 7 describes the new order. The VPS deploy is a separate
+step and is not done.

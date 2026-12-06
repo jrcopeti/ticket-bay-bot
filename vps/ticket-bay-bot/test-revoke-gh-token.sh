@@ -29,6 +29,26 @@ setup() {
   cp "$D/revoke-gh-token.sh" "$H/.hermes/agent-hooks/" && printf '#!/bin/sh\n' > "$H/.hermes/scripts/mint-gh-token.sh"
   chmod +x "$H/.hermes/scripts/mint-gh-token.sh"
 }
+# Bug-loop setup: a fake inbox and a mint that both append to one call-order log.
+bugsetup() {
+  setup; rm -f "$T/calls"; mkdir -p "$H/host-tools" "$H/mail"
+  printf '#!/bin/sh\necho mint >> "$T/calls"\n[ -z "$FAKE_MINT_FAIL" ]\n' > "$H/.hermes/scripts/mint-gh-token.sh"
+  cat > "$H/host-tools/support-inbox" <<'PY'
+import os, sys
+log = open(os.environ["T"] + "/calls", "a")
+cmd = sys.argv[1]
+log.write(cmd + "\n")
+if cmd == "list" and os.environ.get("FAKE_LIST_FAIL"):
+    sys.exit(1)
+if cmd == "list" and not os.environ.get("FAKE_EMPTY"):
+    print("7\tHello there")
+elif cmd == "claim-next" and not os.environ.get("FAKE_LOST"):
+    print("claimed 7\nsubject\tHello there")
+elif cmd == "read":
+    print("the body")
+PY
+}
+bug() { out=$(HOME=$H PATH=$T/bin:$PATH T=$T bash "$D/bug-loop-pre.sh" 2>&1); rc=$?; }
 run() { out=$(printf '%s' "$1" | HOME=$H PATH=$T/bin:$PATH T=$T bash "$D/revoke-gh-token.sh" 2>&1); rc=$?; }
 pre() { out=$(HOME=$H PATH=$T/bin:$PATH T=$T bash "$D/pr-triage-pre.sh" 2>&1); rc=$?; }
 check() { local name=$1; shift; if "$@"; then echo "ok   $name"; pass=$((pass + 1)); else echo "FAIL $name"; echo "     output: ${out:-<none>} (exit $rc)"; fail=$((fail + 1)); fi; }
@@ -95,6 +115,21 @@ check "triage failing after the mint still revokes" eval '[ $rc != 0 ] && grep -
 
 setup; FAKE_OPEN=2 pre
 check "triage with open PRs keeps the token for the agent" eval 'grep -q "OPEN PULL REQUESTS: 2" <<<"$out" && [ ! -e "$T/req" ] && grep -q ghs_secret123 "$hosts"'
+
+bugsetup; FAKE_MINT_FAIL=1 bug
+check "bug loop: a failed mint claims nothing, writes nothing, pings nothing" eval '[ $rc != 0 ] && ! grep -q claim-next "$T/calls" && ! ls "$H"/mail/*.txt >/dev/null 2>&1 && [ ! -e "$T/ping" ]'
+
+bugsetup; FAKE_EMPTY=1 bug
+check "bug loop: an empty inbox mints, claims and pings nothing" eval 'grep -q wakeAgent <<<"$out" && [ $rc = 0 ] && ! grep -q "mint\|claim-next" "$T/calls" && [ ! -e "$T/ping" ]'
+
+bugsetup; bug
+check "bug loop: mint comes before claim, then the ping and the email file" eval '[ "$(grep -v "^list$" "$T/calls" | head -2 | tr "\n" " ")" = "mint claim-next " ] && grep -q "Hello there" "$T/ping" && grep -q "EMAIL FILE: /opt/mail/7.txt" <<<"$out" && [ ! -e "$T/req" ]'
+
+bugsetup; FAKE_LOST=1 bug
+check "bug loop: a lost claim race revokes the token and pings nothing" eval 'grep -q wakeAgent <<<"$out" && [ $rc = 0 ] && grep -q DELETE "$T/req" && [ ! -e "$T/ping" ]'
+
+bugsetup; FAKE_LIST_FAIL=1 bug
+check "bug loop: a failing list is an error, not an empty inbox" eval '[ $rc != 0 ] && ! grep -q wakeAgent <<<"$out" && ! grep -q "^mint$" "$T/calls"'
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]
