@@ -1,5 +1,5 @@
 {
-  "concurrency": 1,
+  "concurrency": 3,
   "max_rounds": 3,
   "conflicts": {
     "small_lines": 20,
@@ -70,7 +70,7 @@
     "docs/threat-model.md"
   ],
   "auto_merge": {
-    "enabled": false
+    "enabled": true
   },
   "ports": {
     "base": 5100,
