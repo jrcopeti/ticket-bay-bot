@@ -10,7 +10,7 @@ closes what that left open.
 
 **Done when:** every step below is done, and every item in Open is fixed or accepted by the owner.
 
-**State (2026-12-05):** steps 0 to 13 are done (step 12 is VPS-only, step 13 docs). Steps 14 to 17 and 20 are todo, 18 is dropped and 19 is done;
+**State (2026-12-05):** steps 0 to 13 are done (step 12 is VPS-only, step 13 docs). Steps 14 and 19 are done, 18 is dropped, 15 to 17 and 20 are todo;
 none touches the VPS (a deploy, a run, a delete) without the owner's yes. The history of steps 0 to 6 is in jrcopeti/telma at tag `pre-split`
 ([PLAN](https://github.com/jrcopeti/telma/blob/pre-split/docs/hardening/PLAN.md),
 [DEVLOG](https://github.com/jrcopeti/telma/blob/pre-split/docs/hardening/DEVLOG.md),
@@ -71,7 +71,7 @@ Each step is one branch and one PR. A step that changes the running VPS needs th
 | 11 | **`publish-pr-review` keeps yesterday's pages when a render fails;** the bug-loop prompt names its folder. | A failed render changes no page; the test job is in the ruleset | done 2026-11-23 (#23, #24; deployed) |
 | 12 | **Empty `/workspace/dev` on the host.** | No `TERMINAL_CWD` warning in the gateway log | done 2026-11-24 (VPS only) |
 | 13 | **Fix the stale lines** in both plans and devlogs, and the kill switch's path to Telma's. | A grep for each stale claim finds nothing | done 2026-11-25 (#31, #32, #33) |
-| 14 | **Prove the revoke hook after a bug-loop run that claims an email:** read the login file's mtime right after the run, before any other mint. | The login is empty at the run's end, and no ping or `unrevoked-tokens` file exists | todo |
+| 14 | **Prove the revoke hook after a bug-loop run that claims an email:** read the login file's mtime right after the run, before any other mint. | The login is empty at the run's end, and no ping or `unrevoked-tokens` file exists | done 2026-12-06 (VPS only; one injection email) |
 | 15 | **Claim the email after the mint,** not before: `bug-loop-pre.sh` posts the ping and claims first, so a failed mint leaves an email claimed with no run. | A mint forced to fail leaves the email unclaimed and posts no ping | todo |
 | 16 | **One login per job.** Both jobs share one `hosts.yml`, so a run that starts or ends while the other runs revokes its token. Pick one: a login each, or a lock. | Triage running past 09:00 no longer fails the bug loop, and its email isn't left claimed | todo |
 | 17 | **Know what is deployed:** a manifest of the VPS files, a drift check run from the local machine, a `deployed` tag. Copy Telma's [deploy plan](https://github.com/jrcopeti/telma/blob/main/docs/deploy/PLAN.md) (`check-drift.py`, `deploy.py`, modes `jobs` and `tree`); it gets its own `docs/deploy/PLAN.md`. | The check reports every manifest line in sync; `deployed` is set; one change goes out by script | todo |
@@ -81,7 +81,6 @@ Each step is one branch and one PR. A step that changes the running VPS needs th
 
 ### Needs the owner
 
-- Step 14: a bug-loop run, started by the owner or by the daily job the owner switched on.
 - Steps 15 and 16: the code change, then a deploy.
 - Step 17: the go-ahead for its plan.
 - The call on each Open item below.
