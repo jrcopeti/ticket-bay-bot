@@ -398,5 +398,7 @@ Installed software-factory v0.1.1 with its installer (step 12 of its extraction 
 hand-copied factory on `feat/software-factory`, which was never merged and is deleted. The profile
 (`factory/project.md`, `factory/config.json`, `factory/checks.sh`) is adapted to this repo: the
 project lines come from the old branch's agents, `checks.sh` runs the same tests as CI, and the
-owner set `concurrency` 3 and `auto_merge.enabled` on. `AGENTS.md` now says so. Upgrades go through
+owner set `concurrency` 3 and `auto_merge.enabled` on, with `.github/`, `.githooks/` and
+`.gitleaks.toml` protected and the egress, token and network-guard scripts, `docs/showcase/` and the
+other public prose on `escalate_paths`, so only the rest can merge itself. `AGENTS.md` now says so. Upgrades go through
 `bin/software-factory update` from a software-factory checkout.

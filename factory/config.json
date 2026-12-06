@@ -57,7 +57,10 @@
   },
   "protected_paths": [
     "factory/checks.sh",
-    "factory/config.json"
+    "factory/config.json",
+    ".github/*",
+    ".githooks/*",
+    ".gitleaks.toml"
   ],
   "escalate_paths": [
     ".claude/*",
@@ -67,7 +70,12 @@
     "docs/adr/*",
     "GLOSSARY.md",
     "README.md",
-    "docs/threat-model.md"
+    "docs/threat-model.md",
+    "vps/ticket-bay-bot/egress/*",
+    "vps/ticket-bay-bot/guard-network.sh",
+    "vps/ticket-bay-bot/mint-gh-token.sh",
+    "vps/ticket-bay-bot/revoke-gh-token.sh",
+    "docs/showcase/*"
   ],
   "auto_merge": {
     "enabled": true
