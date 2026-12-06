@@ -484,3 +484,14 @@ no hook or session code. `on_session_end` fires from `agent/turn_finalizer.py`, 
 agent turn, which a no-agent job never reaches. So only the two agent jobs, `bug-loop` and
 `pr-triage-morning`, release the lock. The call from `turn_finalizer.py` to the hook runner was
 not traced.
+
+## 2026-12-06: steps 15 and 16 deployed
+
+With the owner's yes, four files went to the VPS by hand: `job-lock.sh`, `bug-loop-pre.sh` and
+`pr-triage-pre.sh` into `~/.hermes/scripts/`, and `revoke-gh-token.sh` into `~/.hermes/agent-hooks/`
+(the lock first, then the scripts that call it). No job was running and no lock was held. The old
+three files are in `~/.hermes/deploy-backups/20261206-220315/`. Each deployed file now equals the
+repo copy, and a smoke test of the lock on the host passed: a take works, a second take is refused,
+a release clears it. The hook is still approved; Hermes warns it changed since approval, and
+`hermes hooks doctor` was not run, since it fires every hook for real. No job was triggered: the
+next runs are tomorrow's 07:55, 08:00 and 09:00, so the first full proof is the morning log.
