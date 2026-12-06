@@ -43,8 +43,8 @@ and `factory/dashboard.html`. If the branch has no visual change, say so and pas
 
 Escalate also when the change:
 
-- changes CI, `.github/`, `.githooks/`, `.gitleaks.toml`, or the bot's egress, token or network
-  guard scripts;
+- changes deploy or hosting config, CI, anything under `.github/`, `.githooks/` or `vps/`,
+  `.gitleaks.toml`, or the bot's egress, token or network guard scripts;
 - adds or edits public prose (README, threat model, ADRs, `docs/showcase/`): the owner approves each
   doc in its PR;
 - could expose a key, webhook URL, inbox address, Discord ID, IP address or private repo name;
