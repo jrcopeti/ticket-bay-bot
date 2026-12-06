@@ -31,7 +31,7 @@ This project's hot spots:
 ## UX
 
 This project has no app. Its users are the owner and readers of the public docs (README,
-`docs/showcase/`). For a docs or script change, check that the instructions work as written,
+threat model, ADRs). For a docs or script change, check that the instructions work as written,
 commands are copy-pasteable, and links resolve.
 
 ## UI
