@@ -26,6 +26,7 @@ setup() {
   mkdir -p "$H/.config/gh" "$H/.config/github-app" "$H/.config/agent-notify" "$H/.hermes/scripts" "$H/.hermes/agent-hooks"
   echo https://hooks.example/x > "$H/.config/agent-notify/webhook"
   printf 'github.com:\n    oauth_token: ghs_secret123\n    user: ticket-bay-bot[bot]\n' > "$H/.config/gh/hosts.yml"
+  cp "$D/job-lock.sh" "$H/.hermes/scripts/"
   cp "$D/revoke-gh-token.sh" "$H/.hermes/agent-hooks/" && printf '#!/bin/sh\n' > "$H/.hermes/scripts/mint-gh-token.sh"
   chmod +x "$H/.hermes/scripts/mint-gh-token.sh"
 }
@@ -130,6 +131,46 @@ check "bug loop: a lost claim race revokes the token and pings nothing" eval 'gr
 
 bugsetup; FAKE_LIST_FAIL=1 bug
 check "bug loop: a failing list is an error, not an empty inbox" eval '[ $rc != 0 ] && ! grep -q wakeAgent <<<"$out" && ! grep -q "^mint$" "$T/calls"'
+
+# The job lock.
+lockd=$T/home/.config/github-app/job-lock
+held() { mkdir -p "$lockd"; printf '%s %s\n' "$1" "$2" > "$lockd/info"; }
+now=$(date +%s)
+
+bugsetup; held pr-triage "$now"; cp "$hosts" "$T/hosts.before"; bug
+check "bug loop: a lock held by triage skips quietly, touching nothing" eval '[ "$out" = "{\"wakeAgent\": false}" ] && [ $rc = 0 ] && [ ! -e "$T/calls" ] && [ ! -e "$T/req" ] && [ ! -e "$T/ping" ] && cmp -s "$hosts" "$T/hosts.before" && grep -q "^pr-triage " "$lockd/info"'
+
+setup; held bug-loop "$now"; cp "$hosts" "$T/hosts.before"; FAKE_OPEN=2 pre
+check "triage: a lock held by the bug loop skips, no mint, no revoke" eval '[ "$out" = "{\"wakeAgent\": false}" ] && [ $rc = 0 ] && [ ! -e "$T/req" ] && cmp -s "$hosts" "$T/hosts.before" && grep -q "^bug-loop " "$lockd/info"'
+
+setup; held bug-loop $((now - 3601)); FAKE_OPEN=2 pre
+check "triage: a lock over an hour old is taken over" eval 'grep -q "OPEN PULL REQUESTS" <<<"$out" && grep -q "^pr-triage " "$lockd/info"'
+bugsetup; held pr-triage $((now - 3601)); bug
+check "bug loop: a lock over an hour old is taken over" eval 'grep -q "EMAIL FILE" <<<"$out" && grep -q "^bug-loop " "$lockd/info"'
+
+bugsetup; FAKE_EMPTY=1 bug
+check "lock: bug loop empty inbox leaves none" eval '[ ! -e "$lockd" ]'
+bugsetup; FAKE_MINT_FAIL=1 bug
+check "lock: bug loop failed mint leaves none" eval '[ ! -e "$lockd" ]'
+bugsetup; FAKE_LOST=1 bug
+check "lock: bug loop lost claim leaves none" eval '[ ! -e "$lockd" ]'
+setup; FAKE_OPEN=0 pre
+check "lock: triage with no open PR leaves none" eval '[ ! -e "$lockd" ]'
+setup; printf '#!/bin/sh\nexit 1\n' > "$H/.hermes/scripts/mint-gh-token.sh"; pre
+check "lock: triage failed mint leaves none" eval '[ ! -e "$lockd" ]'
+
+bugsetup; bug
+check "lock: a woken bug loop keeps it" eval 'grep -q "^bug-loop " "$lockd/info"'
+setup; FAKE_OPEN=2 pre
+check "lock: a woken triage keeps it" eval 'grep -q "^pr-triage " "$lockd/info"'
+
+setup; held bug-loop "$now"; run "$cron"
+check "lock: the hook releases it on a cron session end" eval '[ ! -e "$lockd" ]'
+setup; held bug-loop "$now"; run '{"hook_event_name":"on_session_end","extra":{"platform":"discord"}}'
+check "lock: a chat session end leaves it" eval '[ -e "$lockd/info" ]'
+
+setup; mkdir -p "$lockd"; HOME=$H bash "$D/job-lock.sh" take x; r1=$?; touch -t 202001010000 "$lockd"; HOME=$H bash "$D/job-lock.sh" take x; rc=$?
+check "lock: a directory without info is fresh, then stale by its mtime" eval '[ $r1 = 1 ] && [ $rc = 0 ] && grep -q "^x " "$lockd/info"'
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

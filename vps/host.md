@@ -19,7 +19,7 @@ Copied by hand; `~` is the bot's home, `/home/ticket-bay-bot`.
 
 | In this repo | On the VPS |
 |---|---|
-| `ticket-bay-bot/pull-repos.sh`, `squid-denials.sh`, `memory-diff.sh`, `mint-gh-token.sh`, `bug-loop-pre.sh`, `pr-triage-pre.sh` | `~/.hermes/scripts/` |
+| `ticket-bay-bot/pull-repos.sh`, `squid-denials.sh`, `memory-diff.sh`, `mint-gh-token.sh`, `job-lock.sh`, `bug-loop-pre.sh`, `pr-triage-pre.sh` | `~/.hermes/scripts/` |
 | `ticket-bay-bot/set-secret`, `support-inbox` | `~/host-tools/` |
 | `ticket-bay-bot/guard-network.sh`, `verify-tests.sh`, `revoke-gh-token.sh` | `~/.hermes/agent-hooks/` |
 | `ticket-bay-bot/hermes/SOUL.md` | `~/.hermes/` |
@@ -88,6 +88,15 @@ the hook entry. A cron run skips a hook missing from `~/.hermes/shell-hooks-allo
 so the entry needs its approval there too; `hermes hooks doctor` shows whether it has one. Hermes
 writes that file when a hook is approved, with timestamps, so this repo holds no copy: all three
 hooks (`guard-network.sh`, `verify-tests.sh`, `revoke-gh-token.sh`) need an approval.
+
+**The job lock.** Both cron jobs share one gh login (`hosts.yml`), so one lock lets only one hold it.
+It is the directory `~/.config/github-app/job-lock/` (host-only, not mounted into the sandbox) with
+a file `info` holding `<job> <epoch seconds>`. `job-lock.sh` (in `~/.hermes/scripts/`) takes it with
+`mkdir`, and a lock older than 1 hour is stale and taken over. `bug-loop-pre.sh` and
+`pr-triage-pre.sh` take it first; a held lock prints `{"wakeAgent": false}` and nothing else happens.
+They release it on every no-wake exit; a woken run keeps it until `revoke-gh-token.sh` runs as a
+cron session end and releases it (`--now` and chat session ends don't). Deploy `job-lock.sh` with
+the other three scripts.
 
 `terminal.cwd` in `config.yaml` is `/workspace/dev`, the sandbox's path, but Hermes also looks it up
 on the host. So the host has an empty `/workspace/dev`, owned by root, mode 755, that the bot can't
