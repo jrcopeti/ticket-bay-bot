@@ -169,5 +169,8 @@ check "lock: the hook releases it on a cron session end" eval '[ ! -e "$lockd" ]
 setup; held bug-loop "$now"; run '{"hook_event_name":"on_session_end","extra":{"platform":"discord"}}'
 check "lock: a chat session end leaves it" eval '[ -e "$lockd/info" ]'
 
+setup; mkdir -p "$lockd"; HOME=$H bash "$D/job-lock.sh" take x; r1=$?; touch -t 202001010000 "$lockd"; HOME=$H bash "$D/job-lock.sh" take x; rc=$?
+check "lock: a directory without info is fresh, then stale by its mtime" eval '[ $r1 = 1 ] && [ $rc = 0 ] && grep -q "^x " "$lockd/info"'
+
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

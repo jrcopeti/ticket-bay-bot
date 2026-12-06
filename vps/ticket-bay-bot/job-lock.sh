@@ -5,6 +5,13 @@
 # The lock is a directory (mkdir is atomic, and macOS has no flock) holding "<job> <epoch seconds>".
 set -u
 lock=$HOME/.config/github-app/job-lock
+# Stale: over an hour old by the info timestamp, or by the directory's mtime when info is unreadable.
+stale() {
+  local ts
+  ts=$(awk '{print $2}' "$1/info" 2>/dev/null)
+  [[ $ts =~ ^[0-9]+$ ]] || ts=$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null) || return 1
+  [ $(($(date +%s) - ts)) -gt 3600 ]
+}
 case "${1:-}" in
   take)
     job=${2:?job name}
@@ -13,11 +20,11 @@ case "${1:-}" in
         printf '%s %s\n' "$job" "$(date +%s)" > "$lock/info"
         exit 0
       fi
-      # A lock whose info isn't written yet counts as fresh.
-      ts=$(awk '{print $2}' "$lock/info" 2>/dev/null)
-      [[ $ts =~ ^[0-9]+$ ]] || exit 1
-      [ $(($(date +%s) - ts)) -gt 3600 ] || exit 1
-      rm -rf "$lock"
+      stale "$lock" || exit 1
+      # Move it aside (atomic: one process wins), then check what we moved really was stale; if a
+      # rival had already replaced it, put the fresh lock back.
+      mv "$lock" "$lock.old.$$" 2>/dev/null || continue
+      if stale "$lock.old.$$"; then rm -rf "$lock.old.$$"; else mv "$lock.old.$$" "$lock" 2>/dev/null; exit 1; fi
     done
     exit 1 ;;
   release) rm -rf "$lock" ;;
