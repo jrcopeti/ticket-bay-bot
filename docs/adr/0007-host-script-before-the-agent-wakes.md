@@ -16,9 +16,9 @@ Most scheduled runs also find nothing to do. Starting the model anyway costs mon
 Before each run, a script on the host, outside the sandbox, does the setup and decides whether the
 agent wakes at all:
 
-- **Bug loop** ([bug-loop-pre.sh](../../vps/ticket-bay-bot/bug-loop-pre.sh)): claims the oldest
-  open bug email, writes it to a file the sandbox mounts read-only, posts the picked-up ping, and
-  mints a 1-hour write token. An empty inbox stops there.
+- **Bug loop** ([bug-loop-pre.sh](../../vps/ticket-bay-bot/bug-loop-pre.sh)): checks the inbox for
+  open bug email, mints a 1-hour write token, claims the oldest email, writes it to a file the
+  sandbox mounts read-only, and posts the picked-up ping. An empty inbox stops before the mint.
 - **PR triage** ([pr-triage-pre.sh](../../vps/ticket-bay-bot/pr-triage-pre.sh)): mints a 1-hour
   read-only token and counts the fork's open PRs. No open PR stops there.
 
