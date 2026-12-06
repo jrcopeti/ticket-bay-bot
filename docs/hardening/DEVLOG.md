@@ -464,3 +464,12 @@ and pings. A failed mint leaves the email unclaimed and unannounced; an empty in
 mint; a lost claim race revokes the token and sends no ping. Four cases in
 `test-revoke-gh-token.sh` cover these. ADR 7 describes the new order. The VPS deploy is a separate
 step and is not done.
+
+## 2026-12-06: step 16, the job lock is in the code
+
+New `job-lock.sh` (`take <job>`, `release`) keeps one lock directory under `~/.config/github-app/`
+with the job name and an epoch timestamp; over an hour old it is taken over. `bug-loop-pre.sh` and
+`pr-triage-pre.sh` take it first and skip quietly when it is held; every no-wake exit releases it, a
+woken run keeps it, and `revoke-gh-token.sh` releases it at a cron session end (not for `--now` or
+chat). Eleven cases in `test-revoke-gh-token.sh` cover held, stale, no-wake and wake paths. The VPS
+deploy is a separate step and is not done.

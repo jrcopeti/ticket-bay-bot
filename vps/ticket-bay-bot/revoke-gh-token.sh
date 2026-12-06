@@ -3,6 +3,7 @@
 # mint-gh-token.sh wrote and empty the gh login, so a token the run leaked (a PR body, a log) is dead
 # minutes later, not within the hour. Chats are skipped: a chat turn ending mid-run would kill the
 # running job's token. `--now` skips the payload check (the pre-scripts and the mint call it).
+# A cron session end also releases the job lock (job-lock.sh); `--now` never does.
 # Exit 1 = Hermes logs a WARNING with the message.
 set -u
 export LC_ALL=C  # the token check below means ASCII, whatever the caller's locale
@@ -11,6 +12,7 @@ keep=$HOME/.config/github-app/unrevoked-tokens
 if [ "${1:-}" != --now ]; then
   command -v jq >/dev/null || { echo "revoke-gh-token: jq is missing; the token lives its hour" >&2; exit 1; }
   [ "$(jq -r '.extra.platform // empty' 2>/dev/null)" = cron ] || exit 0
+  trap '"$HOME/.hermes/scripts/job-lock.sh" release' EXIT
 fi
 # The value as the mint and gh write it: bare, no quotes, no comment. Nothing else is trimmed, so
 # anything unusual (quotes, a comment, junk) fails the check below and is kept, not guessed at.

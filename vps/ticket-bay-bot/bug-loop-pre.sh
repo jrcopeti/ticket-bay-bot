@@ -3,13 +3,18 @@
 # Checks the inbox (read-only), mints a write token, then claims the oldest open bug email, writes it to
 # a file the sandbox mounts read-only at /opt/mail and posts the picked-up ping. A failed mint leaves
 # the email unclaimed and unannounced. An empty inbox skips the agent (no model call, no mint).
+# Takes the shared gh-login lock first; a held lock skips quietly. The lock is released on any exit
+# before the agent wakes; a woken run keeps it until the session-end hook releases it.
 set -euo pipefail
 inbox=~/host-tools/support-inbox
+lock=~/.hermes/scripts/job-lock.sh
+"$lock" take bug-loop || { echo '{"wakeAgent": false}'; exit 0; }
+trap '"$lock" release' EXIT
 work=$(python3 "$inbox" list)
 [ -n "$work" ] || { echo '{"wakeAgent": false}'; exit 0; }
 
 # Revoke on any exit before the agent wakes: a run that never starts ends no session for the hook.
-trap '~/.hermes/agent-hooks/revoke-gh-token.sh --now || true' EXIT
+trap '~/.hermes/agent-hooks/revoke-gh-token.sh --now || true; "$lock" release' EXIT
 ~/.hermes/scripts/mint-gh-token.sh write
 
 out=$(python3 "$inbox" claim-next)
