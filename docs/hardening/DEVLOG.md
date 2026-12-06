@@ -473,3 +473,14 @@ with the job name and an epoch timestamp; over an hour old it is taken over. `bu
 woken run keeps it, and `revoke-gh-token.sh` releases it at a cron session end (not for `--now` or
 chat). Eleven cases in `test-revoke-gh-token.sh` cover held, stale, no-wake and wake paths. The VPS
 deploy is a separate step and is not done.
+
+## 2026-12-06: step 16, no-agent jobs can't release the lock
+
+Question from the approver: could `pull-repos`, `squid-denials` or `memory-diff` fire the
+`on_session_end` hook and release the bug loop's lock mid-run? Read on the VPS (read-only, nothing
+changed): in Hermes `cron/scheduler.py`, a `no_agent` job short-circuits before `AIAgent` and the
+session database are created (`_run_no_agent_job`: "the script IS the job"), and that function has
+no hook or session code. `on_session_end` fires from `agent/turn_finalizer.py`, at the end of an
+agent turn, which a no-agent job never reaches. So only the two agent jobs, `bug-loop` and
+`pr-triage-morning`, release the lock. The call from `turn_finalizer.py` to the hook runner was
+not traced.
