@@ -44,7 +44,7 @@ and `factory/dashboard.html`. If the branch has no visual change, say so and pas
 Escalate also when the change:
 
 - changes the bot's egress, token or network guard scripts (also on `escalate_paths`);
-- adds or edits public prose (README, threat model, ADRs, `docs/showcase/`): the owner approves each
+- adds or edits public prose (README, threat model, ADRs): the owner approves each
   doc in its PR;
 - could expose a key, webhook URL, inbox address, Discord ID, IP address or private repo name;
 - resumes, triggers or switches on an agent job on the VPS.
