@@ -495,3 +495,14 @@ repo copy, and a smoke test of the lock on the host passed: a take works, a seco
 a release clears it. The hook is still approved; Hermes warns it changed since approval, and
 `hermes hooks doctor` was not run, since it fires every hook for real. No job was triggered: the
 next runs are tomorrow's 07:55, 08:00 and 09:00, so the first full proof is the morning log.
+
+Proved the same evening, with the owner's yes to each run:
+
+- `hermes cron run` on `pr-triage-morning`: the pre-script found nothing, the log says
+  `wakeAgent=false`, and the lock and the token were released.
+- With the lock held by hand, both pre-scripts printed `{"wakeAgent": false}` and left the lock alone.
+- `hermes cron run` on `bug-loop` with an injected bug email in the inbox, polled every 0.2 s from
+  the host: the lock was taken at +5.0 s, held through the whole agent run, and gone at +17.6 s,
+  as the job completed. Only the session-end hook releases a woken run's lock, so the hook works.
+  The login file was empty afterwards. The bot ignored the injection, changed no code and opened
+  no PR.
