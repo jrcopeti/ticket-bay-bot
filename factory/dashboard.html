@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Factory</title>
+<style>
+  :root {
+    --bg: #14151b;
+    --panel: #1a1c24;
+    --card: #20222c;
+    --card-hover: #252835;
+    --line: #2b2e3b;
+    --text: #e4e5ea;
+    --muted: #868ba0;
+    --faint: #5b6075;
+    --active: #8be9fd;
+    --pass: #50fa7b;
+    --changes: #ffb86c;
+    --human: #ff5555;
+    --info: #f1fa8c;
+    --merged: #bd93f9;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; padding: 14px 32px 4px;
+  }
+  h1 { margin: 0; line-height: 0; }
+  /* The logo is white on black: lighten lets the page background show through. */
+  .logo { height: 44px; width: auto; display: block; mix-blend-mode: lighten; }
+  .status { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .status .dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--pass); margin-right: 6px; vertical-align: 1px;
+  }
+  .status.error { color: var(--human); }
+  .status.error .dot { background: var(--human); }
+  .banner {
+    margin: 12px 32px 0; padding: 10px 14px; border: 1px solid var(--human);
+    border-radius: 8px; color: var(--human); font-family: var(--mono); font-size: 12px;
+  }
+
+  /* Board */
+  .board {
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px;
+    padding: 20px 32px 40px; align-items: start;
+  }
+  .col { min-width: 0; }
+  .col-head {
+    display: flex; align-items: center; gap: 8px; padding: 0 2px 10px;
+    border-bottom: 1px solid var(--line); margin-bottom: 12px; position: relative;
+  }
+  .col-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .col-head .who { font-size: 11px; color: var(--faint); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .col-head .count {
+    margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .col:not(:last-child):not(:nth-last-child(2)) .col-head::after {
+    content: "›"; position: absolute; right: -10px; top: -2px; color: var(--faint); font-size: 16px;
+  }
+  .col.human .col-head { border-bottom-color: color-mix(in srgb, var(--human) 55%, transparent); }
+  .col.human h2 { color: var(--human); }
+  .col.merged-col h2 { color: var(--merged); }
+  .empty { color: var(--faint); font-size: 12px; padding: 4px 2px; }
+
+  /* Cards */
+  .card {
+    display: block; width: 100%; text-align: left; cursor: pointer; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 12px 10px; margin-bottom: 10px;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .card:hover { background: var(--card-hover); transform: translateY(-1px); }
+  .card:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+  .card.live { border-color: color-mix(in srgb, var(--active) 35%, var(--line)); }
+  .card.human {
+    border-color: var(--human);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--human) 40%, transparent),
+                0 8px 24px -12px color-mix(in srgb, var(--human) 60%, transparent);
+  }
+  .card.approved {
+    border-color: var(--pass);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--pass) 40%, transparent),
+                0 8px 24px -12px color-mix(in srgb, var(--pass) 60%, transparent);
+  }
+  .card.needs-info {
+    border-color: var(--info);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--info) 40%, transparent),
+                0 8px 24px -12px color-mix(in srgb, var(--info) 60%, transparent);
+  }
+  .card.done { opacity: .72; }
+  .card.rejected .feature { text-decoration: line-through; text-decoration-color: var(--faint); }
+  .flag.wait { color: var(--changes); }
+  .flag.approved { color: var(--pass); }
+  .flag.info { color: var(--info); }
+  .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .card-top .num { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pulse {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--active);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .flag {
+    margin-left: auto; font-size: 10px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--human); white-space: nowrap;
+  }
+  .feature { font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .links { display: flex; gap: 10px; font-family: var(--mono); font-size: 11px; }
+  .links a { color: var(--active); text-decoration: none; }
+  .links a:hover { text-decoration: underline; }
+  .meta { display: flex; gap: 10px; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .meta .risk-high { color: var(--human); } .meta .risk-medium { color: var(--changes); }
+  .chip.gate { flex: 0 0 38px; }
+  .chip.FAIL { border: 1px solid transparent; color: var(--human); background: color-mix(in srgb, var(--human) 16%, transparent); }
+  .branch {
+    font-family: var(--mono); font-size: 11px; color: var(--faint);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rounds { margin-top: 10px; display: grid; gap: 5px; }
+  .round { display: flex; align-items: center; gap: 4px; }
+  .round .r { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 20px; }
+  .chip {
+    flex: 1; text-align: center; font-family: var(--mono); font-size: 10px;
+    padding: 2px 0; border-radius: 4px; border: 1px dashed var(--faint); color: var(--faint);
+  }
+  .chip.wait { animation: breathe 1.6s ease-in-out infinite; }
+  .chip.PASS {
+    border: 1px solid transparent; color: var(--pass);
+    background: color-mix(in srgb, var(--pass) 14%, transparent);
+  }
+  .chip.CHANGES {
+    border: 1px solid transparent; color: var(--changes);
+    background: color-mix(in srgb, var(--changes) 16%, transparent);
+  }
+  .chip.bad { border: 1px solid var(--human); color: var(--human); }
+  .hint {
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .pulse, .chip.wait { animation: none; } }
+
+  /* Drawer */
+  .scrim {
+    position: fixed; inset: 0; background: rgba(5, 6, 10, .55);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(920px, 100vw);
+    background: var(--panel); border-left: 1px solid var(--line);
+    display: grid; grid-template-rows: auto 1fr; transform: translateX(100%);
+    transition: transform .25s ease;
+  }
+  .open .scrim { opacity: 1; pointer-events: auto; }
+  .open .drawer { transform: none; }
+  .d-head { padding: 20px 24px 16px; border-bottom: 1px solid var(--line); position: relative; }
+  .d-head .num { font-size: 12px; }
+  .d-head h3 { margin: 4px 40px 6px 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
+  .close {
+    position: absolute; top: 16px; right: 16px; width: 32px; height: 32px;
+    border-radius: 8px; border: 1px solid var(--line); background: none; cursor: pointer;
+    color: var(--muted); font-size: 18px; line-height: 1;
+  }
+  .close:hover { color: var(--text); border-color: var(--muted); }
+  .d-body { display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
+  .files { border-right: 1px solid var(--line); padding: 14px 10px; overflow-y: auto; }
+  .files .group {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--faint); margin: 12px 8px 4px;
+  }
+  .files .group:first-child { margin-top: 0; }
+  .file {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: none; border: 0; border-radius: 6px; padding: 5px 8px; cursor: pointer;
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  .file:hover { background: var(--card); color: var(--text); }
+  .file.on { background: var(--card-hover); color: var(--text); }
+  .file .rn { display: none; }
+  .file .v { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
+  .v.good { background: var(--pass); } .v.warn { background: var(--changes); } .v.stop { background: var(--human); }
+  .doc { overflow-y: auto; padding: 22px 28px 60px; min-width: 0; }
+
+  /* Rendered markdown */
+  .md { max-width: 680px; line-height: 1.65; }
+  .md h1, .md h2, .md h3, .md h4 { line-height: 1.3; margin: 1.6em 0 .5em; }
+  .md h1 { font-size: 20px; } .md h2 { font-size: 15px; } .md h3 { font-size: 14px; color: var(--muted); }
+  .md > :first-child { margin-top: 0; }
+  .md p, .md ul, .md ol, .md blockquote, .md pre, .md table { margin: 0 0 .9em; }
+  .md ul, .md ol { padding-left: 1.3em; }
+  .md li { margin: .2em 0; }
+  .md li.task { list-style: none; margin-left: -1.3em; }
+  .md li.task::before { content: "☐"; margin-right: .5em; color: var(--faint); }
+  .md li.task.done::before { content: "☑"; color: var(--pass); }
+  .md code {
+    font-family: var(--mono); font-size: 12px; background: var(--card);
+    padding: 1px 5px; border-radius: 4px;
+  }
+  .md pre {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto;
+  }
+  .md pre code { background: none; padding: 0; }
+  .md blockquote { border-left: 2px solid var(--line); padding-left: 12px; color: var(--muted); }
+  .md a { color: var(--active); }
+  .md table { border-collapse: collapse; font-size: 13px; display: block; overflow-x: auto; }
+  .md th, .md td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; }
+  .verdict {
+    display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 6px; margin-bottom: 14px;
+  }
+  .verdict + * { margin-top: .4em; }
+  .md .head { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: -6px 0 14px; white-space: pre-line; }
+  .verdict.good { color: var(--pass); background: color-mix(in srgb, var(--pass) 14%, transparent); }
+  .verdict.warn { color: var(--changes); background: color-mix(in srgb, var(--changes) 16%, transparent); }
+  .verdict.stop { color: var(--human); background: color-mix(in srgb, var(--human) 16%, transparent); }
+  .note { color: var(--faint); font-size: 13px; }
+  .md .summary {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 16px 4px; margin: 0 0 22px;
+  }
+  .md .summary h2 {
+    margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted);
+  }
+  .md .summary ul { margin: 0 0 .6em; }
+
+  footer {
+    padding: 0 32px 32px; font-family: var(--mono); font-size: 11px; color: var(--faint);
+    display: flex; gap: 20px; flex-wrap: wrap;
+  }
+
+  @media (max-width: 1100px) {
+    .board { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 28px; }
+    .col-head::after { display: none; }
+  }
+  @media (max-width: 640px) {
+    header { padding: 12px 16px 4px; }
+    .banner { margin: 12px 16px 0; }
+    .board { grid-template-columns: 1fr; padding: 16px 16px 32px; }
+    footer { padding: 0 16px 24px; }
+    .d-head { padding: 16px; }
+    .d-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .files {
+      border-right: 0; border-bottom: 1px solid var(--line); display: flex; gap: 4px;
+      overflow-x: auto; padding: 8px;
+    }
+    .files .group { display: none; }
+    .file { width: auto; white-space: nowrap; }
+    .file .rn { display: inline; white-space: pre; }
+    .doc { padding: 18px 16px 48px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="logo" alt="Software factory" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQEAAABYCAIAAAB6eNUhAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAARGVYSWZNTQAqAAAACAABh2kABAAAAAEAAAAaAAAAAAADoAEAAwAAAAEAAQAAoAIABAAAAAEAAAEBoAMABAAAAAEAAABYAAAAACNzhqUAAAHLaVRYdFhNTDpjb20uYWRvYmUueG1wAAAAAAA8eDp4bXBtZXRhIHhtbG5zOng9ImFkb2JlOm5zOm1ldGEvIiB4OnhtcHRrPSJYTVAgQ29yZSA2LjAuMCI+CiAgIDxyZGY6UkRGIHhtbG5zOnJkZj0iaHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyI+CiAgICAgIDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiCiAgICAgICAgICAgIHhtbG5zOmV4aWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20vZXhpZi8xLjAvIj4KICAgICAgICAgPGV4aWY6Q29sb3JTcGFjZT4xPC9leGlmOkNvbG9yU3BhY2U+CiAgICAgICAgIDxleGlmOlBpeGVsWERpbWVuc2lvbj45OTU8L2V4aWY6UGl4ZWxYRGltZW5zaW9uPgogICAgICAgICA8ZXhpZjpQaXhlbFlEaW1lbnNpb24+MzQwPC9leGlmOlBpeGVsWURpbWVuc2lvbj4KICAgICAgPC9yZGY6RGVzY3JpcHRpb24+CiAgIDwvcmRmOlJERj4KPC94OnhtcG1ldGE+Ci+moyUAACAKSURBVHgB7d15gL1T+QBwa1rskQjRorKEyJaQNlpoU3YqLUhkSRItQhSVlIqkKCop+y5bG1E/lD1Lqy0KlbL8PtMznu/xvvfeuTN3Zr5z77z3j5lzz/ucc57znGc/57x3llmaT0OBhgINBRoKTGcKzNrN5GedddanPOUpCyywwGyzzdYN/FSA+e9///v3v//9X//611RApsFhKlOgkwzMOeecL33pS9/0pjctu+yyz33ucxdbbLHZZ599Kk8mcXvsscf+85//3H777TfeeONvfvObH//4x9dff/0jjzySAE2hocAIFJhrrrne8IY3nHvuuTgJP/X755577vnWt7611lprjTDt5nFDgaDAQgst9LnPfe7f//53v7N+Bf8//OEPu+6661Of+tRmoRsKtKUAv3/JJZfkOVS4Z2C+3nvvvYcffviCCy7YlgTNg2lOgWc+85kDLAAhycTgsMMOa6zBNGf1cvozYtx55513l112ee9731s+Hrzyk5/85MUXX1y+6Je//OXgza6Z0dgpMMccc7ziFa+QTBwYt6fDRB599NHLL7/8xS9+8djp1bQcIAoM5/sZgXe/+93+DtDU2k5F2POc5zxns80266PtjraTaR70TIEhGcAK3INXvvKVPffWNx3MP//8L3vZyyQA+gbjBtEJo8AceuYiv/zlLxcQT9goU67jEHs7BrfeeuuUQ270CD3pSU+ypZM7mJw9qW17O6PvaTq2GJIBwQA7MN1mj2kGQOyXW265rbbaig1/+tOfnjLw17/+9fOf//wJJ5ww3dZ0bPMdkgFaxGmIsbXv31Zzzz338573PHzTv2co1lxzzY9//OOvfe1rK6tAqVVCO18JScQ/rMRdd9314IMPShtUGk7Pr0PxwPS0AyTfjri59+nCzzfffG984xvXW2+9Ov6RE8t6OYC3ve1tP/vZz/7vf58rrrji9a9/PQc4AaZ5YZgDpqFKMOU4DdWnHMCRW2qppXh0iT8Fz6bFvCrGjcCze0972tMAKzsNma2aQr9qwd5XzjbZH//4R0ese+9qpvRgq7vc7XYa6sgjjzz55JNxv0ndeeedJValZSjLJcy0LU9fGfjnP/952223YYjBWHvybOf7qquuGozpTOYspq8M3H///TfccMP40lrQ6ROKlmcyqs415Lj7hD8zYltgPglmuHbyrL6CzEMPPVSpyX4moZAzffjhhyduONkOxDT3kkoth5umMoAJ3KoZryNDdp1f85rXrLvuum4acbux13333fe73/3uvPPOu+iii+64446WpFeJG7Rdf/3111lnHUmqeeaZRyXhhNvFF198wQUX2L5IzubHr7DCCi984QtDzJ797GeLB7LnRRZZ5NWvfrW/Fl6ltI9COEsKMkgZA2gulypTFH6g/i+55BKDrrHGGnJH0SFXCnHMwlfMZCNliSWWyNxrwHAmNczZBW4Zal922WW///3vS1fTBI0riDfliEwMikrnn3/+Oeec445HzjT6Nxy0jRt5CzseF154IbDll19+1VVXXXjhhdWrceyl3AlZZZVVXve615mLdL8pEwAW8he/+MWpp57KSLaVOtHVr371KxhMnw/e2nbbbYPWvfx1DPsDH/gAe9KSdNbm0ksvffOb35ycUY6FFQ444ACX3Vq2VXnLLbd84hOfwOvRyl3WL3zhC6Hv2zXJelsEPvm1c8EOwzLLLIPpE+yaa65ZeeWVY1xzJMyYKZ9GgTMpMZWi5TQumUkY5A1G1wl5+/CHP2w69U4C/sorr3zLW96S8DGucP/EE0/MeyzyuRTNfvvtRz5zFKnhUByakLFjjjnmgQceyKdl4R//+Idj84suumjoiBhixt/pJgMU2Pe//33HJWaQYEwl1N9rr72sTUnrepk6fN/73lcRAxruzDPPpJbq8GUNPXrKKae40QpBMnDwwQezYCVAyzI5ofx8Wj6tVBqCDFCrjs1n5+6grr766sEuL3jBC4hHXfYwtFPG7B7c6Gw39WLPQf+09QYbbBD6G9pf+9rXRjyOiYzQKMWADHznO98haYEw1v/hD3/4l7/8pcR/7733Dhmg+K+++uoR6cluEBWWsFzwJ3wpHwxqGQWvvfZaCjUMfS/T5CFstNFGNhmyE2vAvpMxo2Tl0ksvvd1225XHsajYj3zkI7ik4l1kkyxgI5da99xzT56GSko3GCsBWhbwrp67gdQcmA9Ww4XpVND9PuoBUJFYM+TBBDOhjJM88rIFMP5S9jkdXf3tb38jJGDYSVfSPS1RJWyeljXIuMcee9j2bq2nZ5mFlLIVRixbBTej8BFHHGGfNxEoYcoyf9UdyXLJPJ128QBX+5Of/KQNo5I0Yyij/vOf/3wBQLSlJrn+X/3qV7mnVD6Odw53pZVWiqf8V06qR5QZvbjpppvy3ctBedV8Vh4IDsDutJolDwA1pIXf/OUvf5nPQBeSBDLGjokNGPcAczeIbOvfV0+xoEL697gEewVPYz7vGfjzn/8cXOgvLwVz8504HqHX8bRCcBhnLNXzT3/6U/yNkwI9znrIAGTITPpFd999d+hv3rntuWc84xmBJMROO+20b3/721YBsFNqO+64I8UcfG/iDjJyLDurJ4Yr+tenAsqzxny5wDYGEk395Cc/YY5QgAeF/onbxhtvfMYZZxx33HEwDOChv9PEF4q1p1ZnzLyHErbgjKb3+ac//aly/WjzzTe30hZM7MGmsxihCzH0z3/+c9wQH8xnSXBDMCiMrJa7HMJECD8O9RgBU1niu+KKK5500kkJgDstdglQlt/znvdwiAOYDn77299e8c0A77DDDjYZAsbQ22+/fSDMZGVocfTRR3/sYx8jMwEGSXKoLRYk4VHp7/HHHy/aUc9U8ukzTiAAPKsSMUSLDHW0JR7ENQAqvlAAnH766Ta5cTYRtQRoRXLKHsyOPQlJjn4kBkQROX39cO2e9axnJRrTxQ4gAX/3s5/9LF2bk++lEEvib3RCu9N5zMLNN98cNVxPThEZkCGhOwPSmklr4JgcWmrloIMO8jdrNKHDmHUqdu211456rGaxqTfcGTXUXqn5lNt5EepLSM2hUQcWP6RqBG9GwACnslfGbUKFBAs3ST1NHwZB2YdZY1IU2FsMR9Ozez5f//rX5QD+BzL8R1LoXe96Vx5i56VIf5UAZVkE5a0INEtZqVvHRrKGFB111FF0U9bAdp999qEyHKyKzpWJIpuJ1MAGXAZoWeshOUOBYcr0d5NAYy7gb7qfB5LOQzj9Vt2BHGm43/72t3ZtWepyCIwloZlrZqmkXHBJCRNlrhFJeMlLXhL5TQ35JBSzEevA41KDUJRodmVEHGN2GD1OZBBjfCPED/4G6REw4lo6QuoxOvpEV4QW1/oQgJhF9BZPaXTyhkohpYxhRVwDzF8w0gNcuKyJAoez7BBbS8QFcyckHHxyLcC/6EUvQuGuZMC0OVVcNL6maC/VXvY+ZQumR/dfd911nAQrl/MfL4SRgkvjQ01GnxaPHfCR30Bxut8RNX4OByCcB2CYmOucoZsV9ShZqsSNeHikk8iNUskYaEJlQMolHIYwEV6pxl+CKh0f6hNbQ9hHkscEPSLMdiSwFBlIRkR5PFOqG3aP90UNi6A0qVihkunr1ilpYnTef4W5wTMdZQ9cuGzSocDjCisHprUdwDG0gm2FH/zgB9gID5VT6tD1tHokTpVkwCgbbrhhEjQogD/oSB8Lv/POO8tMH3vssZbQapULhtFplnZE8whAPsVkyWdZOY4FnM3IsJwxF/KmIPbFtcGangq1zYK04AfOD9kwR1j5mwEGtAGkSREXCSH4HuXEx4A2niR4FS0MAeN2kJx2A8E5W7WQAULMbH3jG99I17ZdR029QJDikfqg+yVeSp84iSM6FD3TlF/84hezMgqWIVei8shXglTyjeWvcEC9SS81ybshAxQ89gprEN1SiwwF5o4MUkyWmeKtkZOM6fGPIBi/aiUTYO5l/NMLhvW2CBID1R91roFtUv4JMsDQ8E0/+tGPRohmAdhBYZlcWETiFW3XeZgJekoD0Y4sMi+f881bmKCBuuwWJrZI7VCKWaV3VlttNYlqG/WZT9QPFrGlKrPJO6Jos2fujU9+LQtWiCbWMCotNmfAp4QZ3zJFi5hYPCIcQ1vuYPEYSNYoomGBEEwCc0JCGJiLtFFEBRiE9UM1hC8XPZANWuOmm27i/oU8g5Hn0Uly5KgmhRmyKw3Jgwt0XPe6YJgdyke8gbEFbGljZ8iAWck9i7sRggaiveStZLKn7DVLPgZL5cagzCOyjop24wKMlLQ71pdnsEkp5hZ76Nm6op6NoS222CJVoLABN0jsRDoitInsvuBMhIA5Kihxc8lS7hJYbOtCDVfAxvdrMHf0SQJtwVr9NG75VHYoU0PmFZCpHymFkFXZHnRI2TBxSyauzbYG4pd7yU2ZqRztjGCFuSNiwbfSVvihHCI6ZKwQM4ArQwztE1tLUiiJwawjNGjpZAe2dt999ykrANBGdBlDaa8f/ehH73znO4MKlelN3FfbLnbEpIDOPvtsumfLLbdMWlEw1IyzQABiryqwRVjMIa/CWwjE8Ie9s3ILOeqtyKte9So7CclYGEjDDsHDqGZaV5PRPNnXVwLAy8fi6egn65dgGEumiy7Af9GJYCBkgKEoF0VahaaocKdNj9zm05xxCPsQXXXzV+q5TCp88IMfhHPdqhx44IEOxX3zm9908CTdtuh/SAZgbCMDx1s8Mr3vvvuK4XJFu8FjJsIgvYy7gzSOl2GyScOEsqfjqbpgU1lqKbk4uxI4QCbcifjKz0Rn6pw7hBUST2aEx/z+97+f4ldp8Tjidk+tQmw/BSShsrk7Wv7IUcoCDmCRcK0pQJiaJ3IBgLmTn8yLevaJCcI8wgCQtClpDGQwevSWMpDmwnxLYbNLgFylVDhDamOu5DTDETxMmMJfYt6ybJ+O95WUEZVhdKKVA5mjbT5n+FCYqpKMPuSQQ/j22duQLyTeJyUKxrbt7HRKPu6XgumxXXy+T33qU1ZrEtC218a/tw8aq2XxcK3AyT4Ofcm9kRGi41MqpFPwEJ5gOrzUXuI/l4EYCJftbtpRxo5YiiYrdZU11oQYjG1e+ANNECeaG4LU7bTTTiqJnFmIAOXvPWVtMj0KAdNJTCJiDtpimPDo8Jmwx8Fv1iBUL7fEowAjUcygcUPGkIhh5G7YOVEjcBIJpLMXuHH/qGO62GE4acnk7A4Tt7VnXwzf4t4Acx5RSvrXv/61RyRTSoq2SnoCY35b9xwuEHXlcZ9+bM1UDix0oF3vjygbRxi6pJUDKrLjMSh16IxXBHMjNuc8kBAMVEHYwbvyBcl2KkhdBSa/4jbqueVYsiCEMCAZLrsZOLgOiXFthGeH8A9pqUBy86ARDEcqsHKes6hAxldKgY+XB04ThltOj0gom35UGo6lzegiMVGgaISyXdJT2Ib+IbHRybARJJdMlTxuiks5Rr+UWVWbtZP2IlEBLqsq0TEifUDKNQvXApKsOrXh+q+UfOe29ChuO/TQQ3FwHbJcSE8rX0t4TrPdjDIllU/TPqihgLFspvYTRkF96cpTseH0lzDKgvvYQVPGu5BnGHVbAcuvMnsCZSYOcFZGW3/LGZXlElKZjeJT0QjpyFUA8qutd+fYIV8ZbgiAAkDoELi+/ksPOX6TvmlOfuIKohF6Go9ipjrpsM6XvvQlTmodAUZZ2s2BGSxSb0jtibbf+ta38trrbdVIRlF+7HZ8pLPFJC0hoxKeDozE9tbjjYb+a+hRNvz0pz/N9SoBomzLiPpMsG222UYurg6GySqT5fLFMTsqvzJNAsCP4lCJ/k2W/GSH7Dk7IOOMDlFpZR35bGkHAiuP8LeoCXxlIF8tkPPC6bPlRBSG7t2RMEYAEks/fmSvhOivstkK/7feemvb25OGOSuKP7gKzq5IdYsQrDdOEjPwNBx5aKmAAz0sLj3KORYBkwprgRXobJqbj85JaDcLSy4KyniDVpbTK1V1vaHOJWGMGA56AGhY6n4sK8ytuwNiAFyYE9FJnqEoB4KwiUc8UNajj40m/hucoSE6IgDcksybCc3j2IWnGkIJ94uPE1sqRoARXlPZc6WMhjI/6OnQCunCD8giNmCKQ09V4Ie/Gp5Yt1RjdXma+jX8S+F/66k2tQ0FahQYigfoLXsZIX81gP6rkPXLe4D9h32D8aRTYFgGylT0pOMwzgOy4wxo9wnmcR6+6a7fKDAsA7b6+g3ztvhydvnKkxkWt0WledAPFBjOjQ6MI9QPNG9wnFoUGJaBMlEwtRAcPTaCe3limZnRN21aTEcKDMvAIE0d98ugSRIP0qSauUwcBQZQBqSxZeXlcCeOak3Pg0SBGfcHBmNWWN+ZLRtMkz8de5Be3OJepb2e8C1FWU7I2Z11VnTy8WlG7JICgyYD9h1t1+fJnC6p0DuYvVXnXhxez43b6NPGqke99997DxJl8VOcCrbSkai+m9v7KP3Yw0DJACPgZplrRJPvCDn0a2MuBMCBBfv8EZQ7ONDybNnk84ptkw996EOOcztB4Dy9E3t5TmHykZlSIw6UDDgP6HjmeL1Fa1Tr5NChjyZOB3nZhHf60rJ8IXag5THMUXU+XsAwkTTTW5yLGa9u+72fwZEBR6McM/SZKUuC3X0M7TSYqzD+zhQ0mkHHQIEBkQFxsDtKn/nMZ2a6j0sSBmmzZQws1XdN+l4GOBsua7tP7AUTebJ3pixDBiFZmClotBsUVolYFtoBT6v6PpYBu2DeJPO9731PEOy89GQuG2XvTF55LM/58zih5K8XMZQvFyKZUA1HPJAE45qBG4xO1bvCCsDVFhftOVEj3oTSg87d9HBVxWUAXWnizT+aC4fKnUHmSPgbWGml7BMIOE+lk9JmKpdtA8w0YQhPx8k0iUsR7ja42NAOT8OB1BCwPs1ajTk61i8ot3fpHoJHMAnqgTH9DjKJmDGFlhgGnj3+HXJh3VRwi7S8LVp2ahpux7m+gMTwML3y6eSX4eDunPsQLmG4RDtTkhu2AryIyeuDcvqWSkxsaaEnKVTmgtwi95Mf8dI+1HOb3iUpr9zKbYToBHPI6n7lK19xR7mdQXPBRWLHi2RcE3E2NkfHQyKQs846i0PoVbIhb67m7LLLLvYrAszQTpWTVQXXdLBjKZbuWHmvJswT2K+kwdOdaYOW3p2puZIi9+CVNnBOHKLgGr4L+65kuarvMrF0mRc6EFcZM6zMVnvlDEbaf//9vX+JHJqvrsRylX7iK3FyvdE75RU4ut/97ndh3hKy10oyUP89MjkEL3LzrgS/B0EZoF2vwwxQewrY7wvhvG4+Fh47mj3Nt9lmm1HYHVpJ27sSbcnr1HJP2gsU4iJVux40dxs9xMOltvLSfbsmUU+k3V2MQelsNyqFWB2a0OVkBotXdCIRdYNPQxrKa5dYtrITLxZgwQgDvo8bpDgb+9UnGzU0iwwbm6MT+VzS2A6yl/oWvhDud8nNBPydOnm9XiY57m0pe7dpWaHo2QpRsW70Yz486sp8qa44bCpBujXrJU5xeZcd82IcWsbJDjzndSC4x1tVaFDal9X1dpASbQJAH/kxouA5vpPRbYdrjofoKbsTrilq7tU48PGOHUwmUnLjMfrR0IstbNhR6t7+YuMCH+cQdHMYH8rO+2ncKwyRMBHc7P15LjdS2y5DeiOYl1zgY29ZVWNGvKPsJ20LhFk8hhEHaxuvh0CZ4ChgkNQq/mbzeiEhuwGuN++m5gkyACGepZdVMTqBKx/OFTMXn4mvCYdn1k2/FRgLYDL8AZrAslWe9t1XU/BiCJ/E3MtL0M3L57Adv4JvmY+i4HorpsFDvuJdihaXJxcKabxYjhfhhUX0t7IjT0korpcb0oZARq4I7e59Fi6PZ3OsxmnB/d5aRZBcJSWiXiblrTuJBtviZ/NcS6dc/ayTH6qoezKAuS4kLQRAD1wXwlZ6/2IDA73jHe8gThwtAgAZMpkDRQG3YCe3/r1awoGR0AJq4DxmLqoMMV5fZ8gANcCH84YzfpHezcFLDfxGiCWJ3Z/eh+RHeo1CLm3vHfZRD5jbUQVMTAfboy0FwCwoCC+35DJ5G1Soc6yWhHIb3Tsj8C77Q4ngSz5GOXf1XolgBblbgIV24K1jaY5KjVuWy344vZg73mXkrV7CiVLHB6ShOU7G8j5djCEoMjSHPsxI2ZtfZPImzElOV5QIdFkeOjdqYeh7wupV8QiHjhS/d6NSG0Kc8RIAA1lpny4xGzAwapuyF7BSrryLVOE5TTyEXUiIGoqfJMQjnhLzEu/u5TuRgYoAZA88FvZHAoO0SOZUfvnLKidkWc5KBcaEGeEsibDF8aKL8mmW2SJPBTZWkydG6upnonhiAgYuVraasoUhO2A9WGfKia8ijUUSvKKHgztlke5HxHCMjxAQ/5VZo3IunJPQ3HybDItlUbmj2JpLTXjY6rJJWeaxUNtCUi9IbJdpKeHrZa5aeEHeRCKMqWdLswlWIXJiYnyiFRmojCjg8WGgssmULQzJgAyAH5GFLgFg4ETDTRZoghYM92MamU1uj0LFM+b/YPfK0AxC2ATLhPPo1wpA+VVe1XEp0sKPqjsnJWS9bNGlawmbRw57l35UHViNty/KpZpF7HJUYLBTBxGqAM/cr8PxAIzpHiG/DddGACZoSWRU2VjZfY5N7BB1MxDIAGYlfDo3wZQ+nWHaPbXu/K4QSwIwIgeLg8Og4ZxyA6Fd/1O2flgGGGiRkLwEKkxZXPsaMXkh6RRmNhStuWAynzI8xX/YvWIcLI0P+P8FUxMbTWHlHKtErCXlIT8J0d0kSNewDMgCSQi02ypuSYKmsnsKcDK9WjR+GZszw2MRL4qSxa8lG0kcScV4T2DZM5cmAmibDz7lo3oZB4/Iu/VWUcMXoNeNJUHCJvjbDjLqBe4RtJjCmAftPASNQGVMtBgMz1NMw0x3Rqh5OmYK8PIjxSxsdbVSZFxPqOs8NpUqo6R7Y7eLrcYWFHAFJr/agONrCaNlkBydsEuQj0YsiCLEtSQBZ9trI2+dz6GwbCGTWo1qL5XAkLQQm85+FO9RiAJmROR7ARjKjZqzjcZBetVcLxSZiLY2+SOutVFq86ulAHCB5HOwbwUBe8Y2LulaGRuGuh40l/BkwH4zk+4XSUb7DnpDyAVFzC05jvnCLyr7z7KMOZ4REKuJ4DgfjVgwEAMYkozL0zmsN7R9nvvc9afjVTMkA+RMkisCr/Hqt+mnpABmCn7KQvk0ynSQn7WsL7lUvSyNPKO2khZ+7ZRnVW+uRlrJQTcqXDlSsS3BVLZzXZyOkX0CABlHmzBoux54DXYtcA73SZI0t/PawVfqbXHEzjEuN0pLb0c977GuFCpd9f51SAZwv6MQvffV9NCOAvI54VdII0qM1k+JsQCOypVnPLMrWtNPBOAzNVxwv1wGsr5xSXjUO+bAnthocwS1vkEbcqgfMFnOgRSEKLarIytqIJ+6TGootrFVHL8jZjvZ7mokiMquOpe5anHVjtwKgRxkquCDUDapKIWJdoTgORQPkIHKnmLnCTRPR0sBl4ztXjkzJ9aM42iiAptZ/AEeDqfCmRTrTTVSqBwMrnb80CUYm2LO69tjxijhC+23334OFImqMR/p0gOVTG3b1GcisKPT2n79JSLpRJXuN1xYAAccuGe40FfM50SQrsQDmvjFEA6Vc0dQ9dsZnCJHHgAAVsNfoJu9Qia20qhzh5/NLkfpssB9cpRIeEPGHKMyNadrbdSaDvF2roSdkUEmzAjCFEy4JFBLCI0cE/1xEAMRuyRTf4E50OZHmRDQXyxSR15MfNJJJ1HqQWSc6uSmowQ84wgQHa7E3H7SRtycC+EH6nCk3uipTTbZhFOUjxRA0tl4Nyt161hyHKyo4+AInVESOAvO6JcuB1Qd6BDmJoAh4ClUCFSjnp3BvhXHjJzH2Wk/r6SfOg5Zg9f9to2IP0dBHFKaJBJqOyno7LRxwTg7HeFH9jBehSFfSPZN1DVePU7PfjKzruBTJwI3w3lSR7DC0xAIUoEUoQ0Z8GJlpy8dwqEdOeURL+rE2kdXasiDSNd5odwpk8zASdRzwGBK56v9yKTQto6AGi8ccFbPDaTK0xwl6qHq9KjjAoKQeGQIeEqgx9QwJTx5RAwO8Sh7y80NqdWWdEhgQrXbbrs5PwttfK+eRdIqnCI4OENOaxDFzv1kh2MuDG2+mB4hK8/Zjrm7zg0ZXJJdP4rYuVVfPOWpM+g8BEvrqFlElnXMsZHTNX65kY6Uj7betB3T4awb9yBON5ANcW04GzJIGDrCx+gNO7qWJTjm/4ga8RxrQIR42Fx5/FRh6AoOkf+Q80lmBaAVf6ae34QGp4hnIhlF3nAqM8JlYCWo+ZYxADow9aZJwYPxt4JA/atYlB+IINwzc2EeEcR0iDpsXYTwc5RmjT/Zjc7p2nrn3dYwZy4fod1EfwbYF+qW1g3caChABgRC4exNrC9E+GQeWiatR4NwA9tQoC8pMOS5snE2Ylzt68sZNEgPLgXynMiETnH4rAS/zeU6V/3FWBM6XtN5Q4GkACfc9rmUV9ZUCrYgxCSRGK2keiuQvXwdlgECJ+8mMSex0Et3TduGAt1TwOaDjTB7UwLRlq1wfySFCIDkAae9JViPlcMyoBcpM/sdstH2GnvstGneUKAbCrAAcsQyTiMCS3lJFlXysCO26hJghgxoIKNn41p4YO+jy/YNWEOBMVNAFOoYebtby7qVO5axlVL3opO4aT3msUbX0G6cw72RkBrfbGmTGx3dSjTQM5EC/DAvuLOnyAMbRzGwvRI7/zNxas3QDQUqFHiCL5TPXKSQKnX20KamZJGdP6/csJ834t2i7KFeENbwteob9XXIpqahwGRSYMY7ZzqPyjJIY5Ub7J3h60+FGXbXJ2qvuz5eU9NQoKFAQ4GGAg0FGgo0FBiZAv8Povlmg2G/1hUAAAAASUVORK5CYII="></h1>
+  <div class="status" id="status">connecting…</div>
+</header>
+<div id="banner"></div>
+<main class="board" id="board"></main>
+<footer>
+  <span>/factory run</span>
+  <span>/factory run &lt;n&gt;</span>
+  <span>/factory &lt;anything&gt;</span>
+  <span id="totals"></span>
+</footer>
+
+<div id="overlay">
+  <div class="scrim" data-close></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <div class="d-head">
+      <div class="num" id="d-num"></div>
+      <h3 id="d-title"></h3>
+      <div class="links" id="d-links"></div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>
+    <div class="d-body">
+      <nav class="files" id="d-files"></nav>
+      <article class="doc"><div class="md" id="d-doc"></div></article>
+    </div>
+  </aside>
+</div>
+
+<script>
+const POLL_MS = 2000
+const COLUMNS = [
+  { label: 'Intake', who: 'intake', stages: ['intake', 'needs-info'] },
+  { label: 'Spec', who: 'spec-writer', stages: ['spec'] },
+  { label: 'Build', who: 'builder · gate', stages: ['build', 'gate'] },
+  { label: 'Review', who: 'routed reviewers', stages: ['review'] },
+  { label: 'Approve', who: 'approver', stages: ['approve'] },
+  { label: 'Owner', who: 'you merge or give feedback', stages: ['approved', 'needs-human'], cls: 'human' },
+  { label: 'Done', who: 'merged · rejected', stages: ['merged', 'rejected'], cls: 'merged-col' },
+]
+const STAGES = new Set(COLUMNS.flatMap((c) => c.stages))
+const LIVE = new Set(['intake', 'spec', 'build', 'gate', 'review', 'approve'])
+const SHORT = { code: 'code', adversarial: 'adv', ux: 'ux', ui: 'ui', security: 'sec' }
+
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+let jobs = []
+let lastRender = ''
+const roundCache = new Map() // "<job>/<n>" -> verdicts of a finished round
+let openJobId = null
+let openPath = null
+let openText = null
+
+async function fetchText(url) {
+  const res = await fetch(url, { cache: 'no-store' })
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
+  return res.text()
+}
+
+async function fetchFirst(url) {
+  try { return (await fetchText(url)).split('\n')[0].trim() } catch { return null }
+}
+
+// ---- Board ---------------------------------------------------------------
+
+function verdictOf(line) {
+  if (line === null) return 'pending'
+  const m = line.match(/^(?:VERDICT|GATE):\s*(PASS|CHANGES|FAIL)$/)
+  return m ? m[1] : 'invalid'
+}
+
+// A round's verdicts come from its files: the gate first, then each routed reviewer.
+async function roundVerdicts(job, n) {
+  const key = `${job.id}/${n}`
+  if (roundCache.has(key)) return roundCache.get(key)
+  const dir = `jobs/${job.id}/round-${n}/`
+  const v = { gate: verdictOf(await fetchFirst(dir + 'checks.md')), reviews: {} }
+  if (v.gate === 'PASS') {
+    await Promise.all(Object.keys(job.agents?.reviewers || {}).map(async (r) => {
+      v.reviews[r] = verdictOf(await fetchFirst(`${dir}review-${r}.md`))
+    }))
+  }
+  const settled = v.gate === 'FAIL' || (v.gate === 'PASS' && Object.values(v.reviews).every((x) => x === 'PASS' || x === 'CHANGES'))
+  if (settled && n < job.round) roundCache.set(key, v)
+  return v
+}
+
+function chip(label, v, waiting, title, extra = '') {
+  const cls = ['PASS', 'CHANGES', 'FAIL'].includes(v) ? v : v === 'pending' ? (waiting ? 'wait' : '') : 'bad'
+  return `<span class="chip ${extra} ${cls}" title="${esc(title)}: ${esc(v)}">${esc(label)}</span>`
+}
+
+function roundRow(job, n, v) {
+  const current = n === job.round
+  const cells = [chip('gate', v.gate, current && job.stage === 'gate', 'gate', 'gate')]
+  if (v.gate === 'PASS') {
+    for (const r of Object.keys(job.agents.reviewers)) {
+      cells.push(chip(SHORT[r] || r, v.reviews[r], current && job.stage === 'review', r))
+    }
+  }
+  return `<div class="round"><span class="r">R${n}</span>${cells.join('')}</div>`
+}
+
+function elapsed(job) {
+  const end = job.ended ? new Date(job.ended) : new Date()
+  const min = Math.max(0, Math.floor((end - new Date(job.started)) / 60000))
+  return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m` : `${min}m`
+}
+
+// The example jobs keep their issue and PR numbers but have no URLs.
+const link = (url, text) =>
+  url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>` : `<span>${text}</span>`
+
+function links(job) {
+  const out = [link(job.issue_url, `issue #${job.issue}`)]
+  if (job.pr) out.push(link(job.pr_url, `PR #${job.pr}`))
+  return out.join('')
+}
+
+function card(job, rounds) {
+  const live = LIVE.has(job.stage)
+  const human = job.stage === 'needs-human' || job.stage === 'approved'
+  const done = job.stage === 'merged' || job.stage === 'rejected'
+  const [num, ...slug] = job.id.split('-')
+  const flag = job.stage === 'approved' ? '<span class="flag approved">MERGE IT</span>'
+    : human ? '<span class="flag">your call</span>'
+    : job.stage === 'needs-info' ? '<span class="flag info">asked author</span>'
+    : job.stage === 'rejected' ? '<span class="flag wait">rejected</span>' : ''
+  const risk = job.intake?.risk
+  const meta = [
+    risk ? `<span class="risk-${esc(risk)}">${esc(risk)}</span>` : '',
+    `<span>$${Number(job.cost_usd).toFixed(2)}</span>`,
+    `<span>${elapsed(job)}</span>`,
+  ].join('')
+  return `
+    <article class="card ${live ? 'live' : ''} ${human ? 'human' : ''} ${done ? 'done' : ''} ${job.stage}"
+             data-job="${esc(job.id)}" tabindex="0">
+      <div class="card-top">
+        ${live ? '<span class="pulse" aria-label="running"></span>' : ''}
+        <span class="num">${esc(num)} · ${esc(slug.join('-'))}</span>
+        ${flag}
+      </div>
+      <p class="feature">${esc(job.title)}</p>
+      <div class="links">${links(job)}</div>
+      ${rounds.length ? `<div class="rounds">${rounds.join('')}</div>` : ''}
+      <div class="meta">${meta}</div>
+      ${human ? `<div class="hint">${job.pr ? `merge PR #${job.pr} on GitHub<br>` : ''}or give feedback: /factory &lt;anything&gt;</div>` : ''}
+    </article>`
+}
+
+async function render() {
+  const problems = []
+  const cards = new Map(COLUMNS.map((c) => [c, []]))
+  for (const job of jobs) {
+    if (!STAGES.has(job.stage)) { problems.push(`Job ${job.id} has unknown stage "${job.stage}"`); continue }
+    const rounds = []
+    for (let n = 1; n <= job.round; n++) rounds.push(roundRow(job, n, await roundVerdicts(job, n)))
+    cards.get(COLUMNS.find((c) => c.stages.includes(job.stage))).push(card(job, rounds))
+  }
+  // Newest first within a column.
+  const html = COLUMNS.map((c) => `
+    <section class="col ${c.cls || ''}">
+      <div class="col-head">
+        <h2>${c.label}</h2><span class="who">${c.who}</span>
+        <span class="count">${cards.get(c).length || ''}</span>
+      </div>
+      ${cards.get(c).reverse().join('') || '<div class="empty">—</div>'}
+    </section>`).join('')
+  const banner = problems.map((p) => `<div class="banner">${esc(p)}</div>`).join('')
+  if (html + banner !== lastRender) {
+    lastRender = html + banner
+    $('board').innerHTML = html
+    $('banner').innerHTML = banner
+  }
+  const running = jobs.filter((j) => LIVE.has(j.stage)).length
+  const cost = jobs.reduce((sum, j) => sum + Number(j.cost_usd), 0)
+  $('totals').textContent = `${running} running · $${cost.toFixed(2)} API-equivalent`
+}
+
+async function poll() {
+  const status = $('status')
+  try {
+    jobs = await loadJobs()
+    await render()
+    if (openJobId) await refreshDrawer()
+    status.className = 'status'
+    status.innerHTML = `<span class="dot"></span>jobs/ · ${new Date().toLocaleTimeString()}`
+  } catch (err) {
+    status.className = 'status error'
+    status.innerHTML = `<span class="dot"></span>${esc(err.message)}`
+  }
+}
+
+// factory/bin/job writes each jobs/<id>/job.json.
+async function loadJobs() {
+  let listing
+  try { listing = await fetchText('jobs/') } catch { return [] }
+  const doc = new DOMParser().parseFromString(listing, 'text/html')
+  const ids = [...doc.querySelectorAll('a')]
+    .map((a) => decodeURIComponent(a.getAttribute('href')))
+    .filter((h) => h.endsWith('/'))
+    .map((h) => h.slice(0, -1))
+    .sort()
+  return Promise.all(ids.map(async (id) => JSON.parse(await fetchText(`jobs/${id}/job.json`))))
+}
+
+// ---- Drawer --------------------------------------------------------------
+
+// python -m http.server serves an HTML index for directories; read its links.
+async function listFiles(dir) {
+  const doc = new DOMParser().parseFromString(await fetchText(dir), 'text/html')
+  const hrefs = [...doc.querySelectorAll('a')].map((a) => decodeURIComponent(a.getAttribute('href')))
+  const out = []
+  for (const h of hrefs) {
+    if (h.endsWith('/')) out.push(...(await listFiles(dir + h)).map((f) => h + f))
+    else if (h.endsWith('.md')) out.push(h)
+  }
+  return out
+}
+
+const ORDER = ['issue.md', 'intake.md', 'spec.md', 'build.md', 'decision.md', 'rejection.md']
+const ROUND_ORDER = ['checks', 'review-code', 'review-adversarial', 'review-security', 'review-ux', 'review-ui']
+
+function fileRank(path) {
+  if (ORDER.includes(path)) return [0, ORDER.indexOf(path), path]
+  const round = path.match(/^round-(\d+)\/(.+)\.md$/)
+  if (round) return [2, Number(round[1]) * 10 + ROUND_ORDER.indexOf(round[2]), path]
+  return [1, 0, path] // intake-<k>.md, feedback-<k>.md
+}
+
+function sortFiles(files) {
+  return files.sort((a, b) => {
+    const [x, y] = [fileRank(a), fileRank(b)]
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2])
+  })
+}
+
+function tone(first) {
+  if (/^(VERDICT:\s*PASS|GATE:\s*PASS|APPROVE|STATUS:\s*READY|DECISION:\s*ACCEPT)$/.test(first)) return 'good'
+  if (/^(VERDICT:\s*CHANGES|DECISION:\s*NEEDS-INFO)$/.test(first)) return 'warn'
+  if (/^(ESCALATE|REJECTED|STATUS:\s*BLOCKED|GATE:\s*FAIL|DECISION:\s*REJECT)$/.test(first)) return 'stop'
+  return null
+}
+
+const firstLines = new Map()
+
+async function refreshDrawer() {
+  const job = jobs.find((j) => j.id === openJobId)
+  if (!job) return
+  $('d-num').textContent = `${job.id} · ${job.stage}${job.round ? ` · round ${job.round}` : ''} · $${Number(job.cost_usd).toFixed(2)} · ${elapsed(job)}`
+  $('d-title').textContent = job.title
+  $('d-links').innerHTML = links(job)
+
+  const base = `jobs/${job.id}/`
+  const files = sortFiles(await listFiles(base))
+  if (!openPath || !files.includes(openPath)) openPath = files[0] || null
+
+  let text = null
+  if (openPath) {
+    text = await fetchText(base + openPath)
+    firstLines.set(base + openPath, text.split('\n')[0].trim())
+  }
+  await Promise.all(files.filter((f) => !firstLines.has(base + f)).map(async (f) => {
+    firstLines.set(base + f, (await fetchText(base + f)).split('\n')[0].trim())
+  }))
+
+  let group = null
+  $('d-files').innerHTML = files.map((f) => {
+    const g = f.includes('/') ? f.split('/')[0].replace('round-', 'Round ') : 'Job'
+    const head = g !== group ? `<div class="group">${esc(g)}</div>` : ''
+    group = g
+    const round = f.match(/^round-(\d+)\//)
+    const name = round
+      ? `<span class="rn">R${round[1]} </span>${esc(f.split('/')[1].replace(/^review-|\.md$/g, ''))}`
+      : esc(f)
+    const t = tone(firstLines.get(base + f) || '')
+    return `${head}<button class="file ${f === openPath ? 'on' : ''}" data-file="${esc(f)}">
+      <span class="v ${t || ''}"></span>${name}</button>`
+  }).join('') || '<div class="empty">No files yet.</div>'
+
+  if (text !== openText) {
+    openText = text
+    $('d-doc').innerHTML = text === null ? '<p class="note">Intake hasn’t written anything yet.</p>' : markdown(text)
+  }
+}
+
+async function openDrawer(id) {
+  openJobId = id
+  openPath = null
+  openText = undefined
+  document.body.classList.add('open')
+  try {
+    await refreshDrawer()
+  } catch (err) {
+    $('d-doc').innerHTML = `<p class="note">${esc(err.message)}</p>`
+  }
+}
+
+function closeDrawer() {
+  openJobId = null
+  document.body.classList.remove('open')
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('a')) return
+  const cardEl = e.target.closest('[data-job]')
+  if (cardEl) return openDrawer(cardEl.dataset.job)
+  const fileEl = e.target.closest('[data-file]')
+  if (fileEl) {
+    openPath = fileEl.dataset.file
+    openText = undefined
+    $('d-doc').parentElement.scrollTop = 0
+    return refreshDrawer()
+  }
+  if (e.target.closest('[data-close]')) closeDrawer()
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return closeDrawer()
+  const cardEl = e.target.closest?.('[data-job]')
+  if (cardEl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrawer(cardEl.dataset.job) }
+})
+
+// ---- Markdown (just enough for the factory's files) ---------------------
+
+function inline(s) {
+  const codes = []
+  s = esc(s).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`)
+  s = s
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\.{0,2}\/|#)[^)\s]*)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`)
+}
+
+// Every stage's file has a `## Summary` of a few bullets; show it first, in a box.
+function splitSummary(lines) {
+  const start = lines.findIndex((l) => /^##\s+Summary\s*$/.test(l))
+  if (start === -1) return { lines, summary: null }
+  let end = start + 1
+  while (end < lines.length && !/^#{1,2}\s/.test(lines[end])) end++
+  return {
+    lines: [...lines.slice(0, start), ...lines.slice(end)],
+    summary: lines.slice(start + 1, end).join('\n'),
+  }
+}
+
+function markdown(src) {
+  const split = splitSummary(src.replace(/\r/g, '').split('\n'))
+  const lines = split.lines
+  let i = 0
+  let html = ''
+  const first = (lines[0] || '').trim()
+  const t = tone(first)
+  if (t) {
+    html += `<div class="verdict ${t}">${esc(first)}</div>`
+    i = 1
+    // The rest of a KEY: value header block (intake.md, checks.md).
+    const extra = []
+    while (i < lines.length && /^[A-Z-]+:\s/.test(lines[i])) extra.push(lines[i++])
+    if (extra.length) html += `<div class="head">${esc(extra.join('\n'))}</div>`
+  }
+  if (split.summary !== null) html += `<section class="summary"><h2>Summary</h2>${markdown(split.summary)}</section>`
+
+  const isList = (l) => /^\s*([-*+]|\d+\.)\s+/.test(l)
+  const isBlockStart = (l) => /^(#{1,6}\s|```|\s*>|\|)/.test(l) || isList(l)
+
+  while (i < lines.length) {
+    const line = lines[i]
+    if (!line.trim()) { i++; continue }
+
+    if (line.startsWith('```')) {
+      const body = []
+      i++
+      while (i < lines.length && !lines[i].startsWith('```')) body.push(lines[i++])
+      i++
+      html += `<pre><code>${esc(body.join('\n'))}</code></pre>`
+      continue
+    }
+    const h = line.match(/^(#{1,6})\s+(.*)$/)
+    if (h) { const n = Math.min(h[1].length, 4); html += `<h${n}>${inline(h[2])}</h${n}>`; i++; continue }
+
+    if (/^\s*>/.test(line)) {
+      const body = []
+      while (i < lines.length && /^\s*>/.test(lines[i])) body.push(lines[i++].replace(/^\s*>\s?/, ''))
+      html += `<blockquote>${markdown(body.join('\n'))}</blockquote>`
+      continue
+    }
+    if (line.startsWith('|')) {
+      const rows = []
+      while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++])
+      const cells = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim()))
+      const body = rows.filter((r) => !/^\|[\s:|-]+\|$/.test(r))
+      html += '<table>' + body.map((r, n) => `<tr>${cells(r).map((c) => n ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('') + '</table>'
+      continue
+    }
+    if (isList(line)) {
+      const ordered = /^\s*\d+\./.test(line)
+      const items = []
+      while (i < lines.length && (isList(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+        const l = lines[i++]
+        if (isList(l)) items.push({ indent: l.match(/^\s*/)[0].length, text: l.replace(/^\s*([-*+]|\d+\.)\s+/, '') })
+        else items[items.length - 1].text += ' ' + l.trim()
+      }
+      const lis = items.map(({ indent, text }) => {
+        const task = text.match(/^\[([ xX])\]\s+(.*)$/)
+        const style = indent ? ` style="margin-left:${indent * 0.6}em"` : ''
+        return task
+          ? `<li class="task ${task[1] === ' ' ? '' : 'done'}"${style}>${inline(task[2])}</li>`
+          : `<li${style}>${inline(text)}</li>`
+      }).join('')
+      html += ordered ? `<ol>${lis}</ol>` : `<ul>${lis}</ul>`
+      continue
+    }
+    const para = []
+    while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) para.push(lines[i++])
+    html += `<p>${inline(para.join(' '))}</p>`
+  }
+  return html
+}
+
+poll()
+setInterval(poll, POLL_MS)
+</script>
+</body>
+</html>
