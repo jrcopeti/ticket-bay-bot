@@ -5,7 +5,8 @@
 # the email unclaimed and unannounced. An empty inbox skips the agent (no model call, no mint).
 set -euo pipefail
 inbox=~/host-tools/support-inbox
-[ -n "$(python3 "$inbox" list)" ] || { echo '{"wakeAgent": false}'; exit 0; }
+work=$(python3 "$inbox" list)
+[ -n "$work" ] || { echo '{"wakeAgent": false}'; exit 0; }
 
 # Revoke on any exit before the agent wakes: a run that never starts ends no session for the hook.
 trap '~/.hermes/agent-hooks/revoke-gh-token.sh --now || true' EXIT

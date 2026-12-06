@@ -38,6 +38,8 @@ import os, sys
 log = open(os.environ["T"] + "/calls", "a")
 cmd = sys.argv[1]
 log.write(cmd + "\n")
+if cmd == "list" and os.environ.get("FAKE_LIST_FAIL"):
+    sys.exit(1)
 if cmd == "list" and not os.environ.get("FAKE_EMPTY"):
     print("7\tHello there")
 elif cmd == "claim-next" and not os.environ.get("FAKE_LOST"):
@@ -125,6 +127,9 @@ check "bug loop: mint comes before claim, then the ping and the email file" eval
 
 bugsetup; FAKE_LOST=1 bug
 check "bug loop: a lost claim race revokes the token and pings nothing" eval 'grep -q wakeAgent <<<"$out" && [ $rc = 0 ] && grep -q DELETE "$T/req" && [ ! -e "$T/ping" ]'
+
+bugsetup; FAKE_LIST_FAIL=1 bug
+check "bug loop: a failing list is an error, not an empty inbox" eval '[ $rc != 0 ] && ! grep -q wakeAgent <<<"$out" && ! grep -q "^mint$" "$T/calls"'
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]
