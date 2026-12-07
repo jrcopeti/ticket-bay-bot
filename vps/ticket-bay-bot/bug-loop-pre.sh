@@ -8,7 +8,7 @@
 # Daily wake cap: after the lock and a non-empty list, before the mint, a count at or over the cap skips
 # the agent (no mint, no claim, no ping). The count is one line "<YYYY-MM-DD> <n>" (host local date) in
 # ~/.config/github-app/bug-loop-wakes; a new day, or a missing or bad file, means 0. It rises by 1 only
-# after a successful claim. The cap is 10, or the integer in ~/.config/github-app/bug-loop-wake-cap; a
+# after the mint and before the claim (a failed write claims nothing; a lost race may burn one). The cap is 10, or the integer in ~/.config/github-app/bug-loop-wake-cap; a
 # cap file that exists but isn't a plain non-negative integer, or is 0, means no wakes.
 set -euo pipefail
 inbox=~/host-tools/support-inbox
@@ -40,13 +40,16 @@ fi
 trap '~/.hermes/agent-hooks/revoke-gh-token.sh --now || true; "$lock" release' EXIT
 ~/.hermes/scripts/mint-gh-token.sh write
 
+# Count the wake before the claim: a failed write stops the run with nothing claimed. A lost claim
+# race may burn one count.
+mkdir -p "$(dirname "$state")"
+echo "$today $((count + 1))" >"$state.tmp"
+mv "$state.tmp" "$state"
+
 out=$(python3 "$inbox" claim-next)
 [ -n "$out" ] || { echo '{"wakeAgent": false}'; exit 0; }
 id=$(sed -n 's/^claimed //p' <<<"$out")
 subject=$(sed -n 's/^subject\t//p' <<<"$out")
-
-mkdir -p "$(dirname "$state")"
-echo "$today $((count + 1))" >"$state.tmp" && mv "$state.tmp" "$state"
 
 find ~/mail -name '*.txt' -mtime +7 -delete
 (umask 027; python3 "$inbox" read "$id" > ~/mail/"$id".txt)

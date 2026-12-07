@@ -102,7 +102,8 @@ the other three scripts.
 line, `<YYYY-MM-DD> <count>`, in `~/.config/github-app/bug-loop-wakes` (host-only), and a new local
 date starts it at 0, so it resets at local midnight. The script checks it after the lock and a
 non-empty inbox, before the mint; at the cap it prints `{"wakeAgent": false}` and a line on stderr.
-The count rises by 1 only after a successful claim. The owner changes the cap with a one-line file,
+The count rises by 1 after the mint and before the claim, so a failed write claims nothing and a lost
+claim race may burn one count. The owner changes the cap with a one-line file,
 `~/.config/github-app/bug-loop-wake-cap`, holding an integer; a file that holds anything else, or
 0, means no wakes, and a missing file means 10.
 

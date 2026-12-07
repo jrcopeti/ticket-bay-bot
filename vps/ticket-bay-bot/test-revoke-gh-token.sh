@@ -194,7 +194,9 @@ check "cap: an empty inbox writes no count file" eval '[ ! -e "$ws" ]'
 bugsetup; seed "$today 3"; FAKE_MINT_FAIL=1 bug
 check "cap: a failed mint leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
 bugsetup; seed "$today 3"; FAKE_LOST=1 bug
-check "cap: a lost claim leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
+check "cap: a lost claim may burn one count" eval '[ "$(cat "$ws")" = "$today 4" ]'
+bugsetup; mkdir -p "$H/.config/github-app/bug-loop-wakes.tmp"; bug
+check "cap: a failed count write claims nothing and releases lock and token" eval '[ $rc != 0 ] && ! grep -q claim-next "$T/calls" && [ ! -e "$lockd" ] && grep -q DELETE "$T/req" && [ ! -e "$T/ping" ]'
 bugsetup; seed "$today 3"; FAKE_LIST_FAIL=1 bug
 check "cap: a failed list leaves the count alone" eval '[ "$(cat "$ws")" = "$today 3" ]'
 bugsetup; seed "$today garbage"; bug
