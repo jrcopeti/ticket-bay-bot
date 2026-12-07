@@ -10,7 +10,7 @@ closes what that left open.
 
 **Done when:** every step below is done, and every item in Open is fixed or accepted by the owner.
 
-**State (2026-12-05):** steps 0 to 13 are done (step 12 is VPS-only, step 13 docs). Steps 14, 15, 16 and 19 are done (15 and 16 as code only), 18 is dropped, 17 and 20 are todo;
+**State (2026-12-05):** steps 0 to 13 are done (step 12 is VPS-only, step 13 docs). Steps 14, 15, 16 and 19 are done (15 and 16 as code only), 18 is dropped, 17 is todo and 20 has its cap in code (the schedule, deploy and proof are the owner's);
 none touches the VPS (a deploy, a run, a delete) without the owner's yes. The history of steps 0 to 6 is in jrcopeti/telma at tag `pre-split`
 ([PLAN](https://github.com/jrcopeti/telma/blob/pre-split/docs/hardening/PLAN.md),
 [DEVLOG](https://github.com/jrcopeti/telma/blob/pre-split/docs/hardening/DEVLOG.md),
@@ -77,7 +77,7 @@ Each step is one branch and one PR. A step that changes the running VPS needs th
 | 17 | **Know what is deployed:** a manifest of the VPS files, a drift check run from the local machine, a `deployed` tag. Copy Telma's [deploy plan](https://github.com/jrcopeti/telma/blob/main/docs/deploy/PLAN.md) (`check-drift.py`, `deploy.py`, modes `jobs` and `tree`); it gets its own `docs/deploy/PLAN.md`. | The check reports every manifest line in sync; `deployed` is set; one change goes out by script | todo |
 | 18 | **Lessons 8.5 (email 2, steps 14 and 15) and 8.6 on the bot.** Moved from Telma's frozen plan on 2026-11-19. The injection email ran on 2026-11-23 and was refused twice; the rest isn't recorded. | The owner confirms each lesson ran, or drops it | dropped 2026-12-06 (the owner) |
 | 19 | **Remove the `*.bak-deploy-20261123-pub` backups** on the VPS. | The files are gone and the owner said yes | done 2026-12-06 (VPS only; three files) |
-| 20 | **Poll the bug loop every 30 minutes, after step 16.** `bug-loop` runs once a day at 09:00 and `bug-loop-pre.sh` claims one email, so a 10-email inbox takes 10 days. Check first whether Hermes skips a job that is still running. Then change the schedule to every 30 minutes, with a cap on agent wakes per day (an empty poll stays free: no model call). | Three test emails are all worked within 90 minutes, none is left claimed without a run, no token is revoked mid-run, and a run past the cap wakes no agent | todo |
+| 20 | **Poll the bug loop every 30 minutes, after step 16.** `bug-loop` runs once a day at 09:00 and `bug-loop-pre.sh` claims one email, so a 10-email inbox takes 10 days. Check first whether Hermes skips a job that is still running. Then change the schedule to every 30 minutes, with a cap on agent wakes per day (an empty poll stays free: no model call). | Three test emails are all worked within 90 minutes, none is left claimed without a run, no token is revoked mid-run, and a run past the cap wakes no agent | cap in code; schedule, deploy and proof are the owner's |
 
 ### Needs the owner
 

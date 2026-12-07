@@ -98,6 +98,15 @@ They release it on every no-wake exit; a woken run keeps it until `revoke-gh-tok
 cron session end and releases it (`--now` and chat session ends don't). Deploy `job-lock.sh` with
 the other three scripts.
 
+**The daily wake cap.** `bug-loop-pre.sh` wakes the agent at most 10 times a day. The count is one
+line, `<YYYY-MM-DD> <count>`, in `~/.config/github-app/bug-loop-wakes` (host-only), and a new local
+date starts it at 0, so it resets at local midnight. The script checks it after the lock and a
+non-empty inbox, before the mint; at the cap it prints `{"wakeAgent": false}` and a line on stderr.
+The count rises by 1 after the mint and before the claim, so a failed write claims nothing and a lost
+claim race may burn one count. The owner changes the cap with a one-line file,
+`~/.config/github-app/bug-loop-wake-cap`, holding an integer; a file that holds anything else, or
+0, means no wakes, and a missing file means 10.
+
 `terminal.cwd` in `config.yaml` is `/workspace/dev`, the sandbox's path, but Hermes also looks it up
 on the host. So the host has an empty `/workspace/dev`, owned by root, mode 755, that the bot can't
 write to. Without it, Hermes logs a warning every two seconds and falls back to `~/.hermes`. Don't

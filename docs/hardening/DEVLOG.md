@@ -506,3 +506,13 @@ Proved the same evening, with the owner's yes to each run:
   as the job completed. Only the session-end hook releases a woken run's lock, so the hook works.
   The login file was empty afterwards. The bot ignored the injection, changed no code and opened
   no PR.
+
+## 2026-12-07: step 20, a daily wake cap in the bug loop
+
+`bug-loop-pre.sh` now counts agent wakes per local day in `~/.config/github-app/bug-loop-wakes` and
+skips the agent at the cap: no mint, no claim, no ping, and the lock is released. The check sits
+after the lock and the read-only `list`, so an empty poll stays free, and the count rises after the
+mint and before the claim, so a failed write claims nothing (a lost race may burn one count). The cap is 10 a day, a choice the owner can change in the PR or with a one-line
+host file, `bug-loop-wake-cap`; a bad or zero value means no wakes. The tests cover each case. Not
+done, and the owner's: the Hermes overlap check, the 30-minute schedule, the deploy and the
+three-email proof.
