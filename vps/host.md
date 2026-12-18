@@ -74,7 +74,7 @@ Scripts are in `~/.hermes/scripts/`. Every job posts to the ticket-bay Discord c
 |---|---|---|---|---|
 | `pull-repos` | 07:55 | `pull-repos.sh` | no | — |
 | `pr-triage-morning` | 08:00 | `pr-triage-pre.sh` | yes | `pr-triage`, [pr-triage-prompt.txt](ticket-bay-bot/tools/pr-triage-prompt.txt) |
-| `bug-loop` | 09:00 | `bug-loop-pre.sh` | yes | `bug-triage`, [bug-loop-prompt.txt](ticket-bay-bot/tools/bug-loop-prompt.txt) |
+| `bug-loop` | every 30 min | `bug-loop-pre.sh` | yes | `bug-triage`, [bug-loop-prompt.txt](ticket-bay-bot/tools/bug-loop-prompt.txt) |
 | `squid-denials` | every 10 min | `squid-denials.sh` | no | — |
 | `memory-diff` | hourly | `memory-diff.sh` | no | — |
 
@@ -98,7 +98,8 @@ They release it on every no-wake exit; a woken run keeps it until `revoke-gh-tok
 cron session end and releases it (`--now` and chat session ends don't). Deploy `job-lock.sh` with
 the other three scripts.
 
-**The daily wake cap.** `bug-loop-pre.sh` wakes the agent at most 10 times a day. The count is one
+**The daily wake cap.** `bug-loop` runs every 30 minutes (`*/30 * * * *`). `bug-loop-pre.sh` wakes the
+agent at most 10 times a day. The count is one
 line, `<YYYY-MM-DD> <count>`, in `~/.config/github-app/bug-loop-wakes` (host-only), and a new local
 date starts it at 0, so it resets at local midnight. The script checks it after the lock and a
 non-empty inbox, before the mint; at the cap it prints `{"wakeAgent": false}` and a line on stderr.
@@ -109,7 +110,9 @@ claim race may burn one count. The owner changes the cap with a one-line file,
 
 `terminal.cwd` in `config.yaml` is `/workspace/dev`, the sandbox's path, but Hermes also looks it up
 on the host. So the host has an empty `/workspace/dev`, owned by root, mode 755, that the bot can't
-write to. Without it, Hermes logs a warning every two seconds and falls back to `~/.hermes`. Don't
+write to. Without it, Hermes logs a warning every two seconds and falls back to `~/.hermes`. Hermes
+keeps terminal settings in two places: the `terminal:` block of `config.yaml` and the `TERMINAL_*`
+lines in `~/.hermes/.env`. Change them with `hermes config set`, then look at both files. Don't
 point `terminal.cwd` at `~/dev` instead: Hermes loads an `AGENTS.md` it finds in that folder into
 every run, and the sandbox can write there.
 

@@ -69,7 +69,7 @@ model provider and Discord; the sandbox can't.
 
 | Session | Untrusted input | Private data | Way out | Legs |
 |---|---|---|---|---|
-| bug-loop (09:00, unattended) | one bug email, a read-only file | a token that can push to the fork, revoked when the run ends | squid allowlist: GitHub and npm | 2, if the token doesn't count: it's the only secret, reaches the fork only and is revoked when the run ends. How it could leak is in the accepted risks |
+| bug-loop (every 30 minutes, at most 10 wakes a day, unattended) | one bug email, a read-only file | a token that can push to the fork, revoked when the run ends | squid allowlist: GitHub and npm | 2, if the token doesn't count: it's the only secret, reaches the fork only and is revoked when the run ends. How it could leak is in the accepted risks |
 | PR triage (08:00, unattended) | PRs and comments on the public fork | a read-only token, revoked when the run ends | the same allowlist | 2 |
 | Chats with the owner on Discord | the owner only | the same sandbox | the same allowlist | 1 |
 | pull-repos, memory-diff, squid-denials, skills-sync | memory-diff and the denials relay text an injection could have written | none | Discord, the owner's server | no model in the loop |
