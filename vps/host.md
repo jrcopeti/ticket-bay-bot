@@ -98,9 +98,8 @@ They release it on every no-wake exit; a woken run keeps it until `revoke-gh-tok
 cron session end and releases it (`--now` and chat session ends don't). Deploy `job-lock.sh` with
 the other three scripts.
 
-**The daily wake cap.** `bug-loop` runs every 30 minutes (`*/30 * * * *`), but its script wakes the
-agent only when the lock is free, the inbox has mail and the cap allows it. `bug-loop-pre.sh` wakes
-the agent at most 10 times a day. The count is one
+**The daily wake cap.** `bug-loop` runs every 30 minutes (`*/30 * * * *`). `bug-loop-pre.sh` wakes the
+agent at most 10 times a day. The count is one
 line, `<YYYY-MM-DD> <count>`, in `~/.config/github-app/bug-loop-wakes` (host-only), and a new local
 date starts it at 0, so it resets at local midnight. The script checks it after the lock and a
 non-empty inbox, before the mint; at the cap it prints `{"wakeAgent": false}` and a line on stderr.

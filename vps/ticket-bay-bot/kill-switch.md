@@ -6,8 +6,9 @@ looks compromised (a root login you don't know, a changed `/etc`, an unknown pro
 [Telma's kill switch](https://github.com/jrcopeti/telma/blob/main/vps/kill-switch.md), then
 rebuild the VPS (see [host.md](../host.md)).
 If the hosting provider says the host may be exposed, start with
-[Telma's provider-incident path](https://github.com/jrcopeti/telma/blob/main/vps/kill-switch.md#provider-incident-off-the-host-first):
-cut the credentials below from a browser, then power the host off from the provider's panel.
+[Telma's kill switch](https://github.com/jrcopeti/telma/blob/main/vps/kill-switch.md), the section
+"Provider incident: off the host first": cut the credentials below from a browser, then power the host
+off from the provider's panel.
 
 ## 1. Stop
 
@@ -48,8 +49,8 @@ denied request. On GitHub, check the fork's branches, PRs and comments by `ticke
 - Undo planted memory or skills with the restore line in memory-diff's post; it names that post's
   own snapshot, so a later run doesn't change what it restores.
 - Close the email that carried the injection so the next bug-loop run doesn't claim it again.
-- If the host was touched: a new App private key, a new OpenRouter key, a new Discord token and a new
-  mail app password. The App key is under GitHub → Settings → Developer settings → GitHub Apps →
+- If the host was touched: a new App private key, a new OpenRouter key (`set-secret openrouter`), a new Discord token and a
+  new mail app password (`set-secret gmail`). The App key is under GitHub → Settings → Developer settings → GitHub Apps →
   ticket-bay-bot → Credentials → Key pairs. Generate the new key first and delete the old one after:
   an App can't have zero keys.
 - Unsuspend the App, then `sudo systemctl --user -M ticket-bay-bot@ enable --now hermes-gateway`

@@ -516,3 +516,14 @@ mint and before the claim, so a failed write claims nothing (a lost race may bur
 host file, `bug-loop-wake-cap`; a bad or zero value means no wakes. The tests cover each case. Not
 done, and the owner's: the Hermes overlap check, the 30-minute schedule, the deploy and the
 three-email proof.
+
+## 2026-12-18: the bug loop's schedule is documented as every 30 minutes
+
+- Checked read-only on the rebuilt host: `bug-loop` is `*/30 * * * *`, and every run since the rebuild
+  completed. `vps/host.md`, the README, the threat model and the showcase plan said 09:00 or a daily job;
+  they now say every 30 minutes, with at most 10 wakes a day.
+- Step 20's status line says the schedule is live. The three-email proof (all worked within 90 minutes) is
+  still the owner's and has not been run.
+- `vps/host.md` also says Hermes keeps terminal settings in both `config.yaml` and `~/.hermes/.env`
+  (`TERMINAL_*`), and the bot's kill switch names the App key's "Credentials → Key pairs" page and resets the
+  Discord token on any host compromise.

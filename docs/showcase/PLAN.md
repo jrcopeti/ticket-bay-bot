@@ -31,7 +31,7 @@ the [devlog](DEVLOG.md).
   too.
 - **Changes to the fork are the owner's PRs,** never the bot's: the demo-bug plants and the README
   section.
-- **Every bug-loop run is started by the owner,** or by the daily job the owner switched on. Agents
+- **Every bug-loop run is started by the owner,** or by the scheduled job the owner switched on. Agents
   ask first.
 - **Eight bugs, planted on the fork's `main`** (the owner, 2026-11-22; [ADR 6](../adr/0006-demo-bugs-planted-on-main.md)).
   `main` is the bug loop's only base: no switching for a demo, and security patches leave no demo

@@ -23,7 +23,7 @@ keeps that from working, and the proof that the bot still does its job.
 
 ### The bug loop
 
-Every day at 09:00 the bot takes the oldest unread bug report from a support inbox. A script on the
+Every 30 minutes the bot checks a support inbox and takes the oldest unread bug report, at most 10 times a day. A script on the
 host claims the email and hands it to the bot as a plain file, so the bot never touches the inbox.
 
 1. The bot posts a 🎫 message in Discord: it picked up a report.
@@ -131,7 +131,7 @@ the ticket-bay fork ◀── pull request ◀───────────�
   models as fallbacks.
 - **Skills** (the written procedures for triaging a bug and a PR) come from an upstream repo, pinned
   to one commit, and update only after a 7-day wait and a scan for anything new and suspicious.
-- **Jobs, in the host's time:** 07:55 pull the repos, 08:00 PR triage, 09:00 bug loop, memory diff
+- **Jobs, in the host's time:** 07:55 pull the repos, 08:00 PR triage, a bug loop every 30 minutes, memory diff
   every hour, firewall denials every 10 minutes.
 
 The bot shares the VPS with [Telma](https://github.com/jrcopeti/telma), the agent that keeps the
