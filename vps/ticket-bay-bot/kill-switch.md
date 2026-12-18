@@ -5,6 +5,9 @@ nobody saved. Telma keeps running; she shares nothing with the bot but the host.
 looks compromised (a root login you don't know, a changed `/etc`, an unknown process), run this and
 [Telma's kill switch](https://github.com/jrcopeti/telma/blob/main/vps/kill-switch.md), then
 rebuild the VPS (see [host.md](../host.md)).
+If the hosting provider says the host may be exposed, start with
+[Telma's provider-incident path](https://github.com/jrcopeti/telma/blob/main/vps/kill-switch.md#provider-incident-off-the-host-first):
+cut the credentials below from a browser, then power the host off from the provider's panel.
 
 ## 1. Stop
 
@@ -21,7 +24,10 @@ Leave squid running: its log is the evidence.
 - GitHub → Settings → Applications → Installed GitHub Apps → ticket-bay-bot → Suspend. Its 1-hour
   tokens stop working with it.
 - OpenRouter → Keys: disable the bot's key.
-- Discord developer portal: reset its bot token, only if a session shows it was read.
+- Discord developer portal: reset its bot token. Do it every time the host itself looks compromised,
+  because anyone with the disk has read it. When the alert came from an agent session on a host you
+  trust, reset it only if a session shows it was read.
+- The bug inbox's mail app password, if the host looks compromised.
 
 ## 3. Look
 
@@ -42,5 +48,8 @@ denied request. On GitHub, check the fork's branches, PRs and comments by `ticke
 - Undo planted memory or skills with the restore line in memory-diff's post; it names that post's
   own snapshot, so a later run doesn't change what it restores.
 - Close the email that carried the injection so the next bug-loop run doesn't claim it again.
-- If the host was touched: a new App private key (delete the old one) and a new OpenRouter key.
+- If the host was touched: a new App private key, a new OpenRouter key, a new Discord token and a new
+  mail app password. The App key is under GitHub → Settings → Developer settings → GitHub Apps →
+  ticket-bay-bot → Credentials → Key pairs. Generate the new key first and delete the old one after:
+  an App can't have zero keys.
 - Unsuspend the App, then `sudo systemctl --user -M ticket-bay-bot@ enable --now hermes-gateway`
